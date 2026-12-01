@@ -13,6 +13,8 @@ from papers_to_proof_problems.lean.runtime import (
     validate_public,
 )
 
+pytestmark = pytest.mark.usefixtures("lean_execution")
+
 
 def test_public_envelope_and_environment_pins():
     validate_public(
@@ -101,6 +103,7 @@ def launcher_fixture(tmp_path, monkeypatch):
         runner = incoming / "runner.py"
         source = runner.read_text().replace("/output/", str(outgoing) + "/")
         source = source.replace("/launch-status/", str(launch_status) + "/")
+        source = source.replace("/input/", str(incoming) + "/")
         executable = incoming.parent / "missing-lean" if options["failure"] == "exec" else fake_lean
         source = source.replace("/opt/lean/bin/lean", str(executable))
         if options["failure"] == "setup":

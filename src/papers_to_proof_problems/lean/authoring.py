@@ -16,6 +16,7 @@ import time
 import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
+from contextvars import copy_context
 from dataclasses import asdict
 from pathlib import Path
 
@@ -1144,6 +1145,7 @@ def process_source(
                     None
                     if use_compiled
                     else background.submit(
+                        copy_context().run,
                         _timed_checker,
                         checker,
                         candidate,

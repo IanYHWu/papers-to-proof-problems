@@ -174,6 +174,7 @@ def _source_identity():
             "check_reuse.py",
             "resources.py",
             "process_resources.py",
+            "sandbox_worker.py",
             "sources.py",
         )
     ]

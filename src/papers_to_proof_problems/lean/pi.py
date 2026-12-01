@@ -61,6 +61,8 @@ def pi_identity(directory: Path):
         "typebox": "1.3.27",
     }
     modules = directory / "node_modules"
+    if modules.resolve(strict=True) != modules:
+        raise ValueError("Pi node_modules must have no symlink components")
     for package, version in expected.items():
         info = json.loads((modules / package / "package.json").read_text())
         if info.get("version") != version:
@@ -69,8 +71,12 @@ def pi_identity(directory: Path):
     files = {}
     for path in sorted(modules.rglob("*")):
         if path.is_symlink():
-            if not path.resolve(strict=True).is_relative_to(directory):
-                raise ValueError("Pi SDK symlink escapes the installation")
+            target = path.resolve(strict=True)
+            # npm's .bin file links are safe only because the target's bytes
+            # are also visited in this tree. Directory links are not traversed
+            # by rglob and could otherwise hide changes to executable SDK code.
+            if target.is_dir() or not target.is_relative_to(modules):
+                raise ValueError("Pi SDK symlink escapes the hashed file tree or names a directory")
             files[path.relative_to(directory).as_posix()] = {"link": os.readlink(path)}
         elif path.is_file():
             files[path.relative_to(directory).as_posix()] = sha256_file(path)

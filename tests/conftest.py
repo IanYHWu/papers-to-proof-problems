@@ -1,6 +1,8 @@
 """Offline fixtures. Test runs never contact providers or discovery services."""
 
+import os
 import socket
+import sys
 
 import pytest
 from pypdf import PdfWriter
@@ -8,6 +10,13 @@ from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
 from papers_to_proof_problems.graph.schemas import DAG, Node
 from papers_to_proof_problems.models import Manifest, Paper
+
+
+@pytest.fixture
+def lean_execution():
+    """Execution mocks need Linux affinity; live pidfds are checked by preflight."""
+    if sys.platform != "linux" or not hasattr(os, "sched_getaffinity"):
+        pytest.skip("optional Lean execution tests require Linux CPU affinity")
 
 
 @pytest.fixture(autouse=True)

@@ -41,9 +41,6 @@ DEFINITIONS_V2_HEADER = "-- datapipelines-definitions-v2\n"
 MAX_DEFINITION_COMMANDS = 32
 MAX_PACKET_BYTES = 16777216
 MAX_PACKET_INTEGER_DIGITS = 8192
-MAX_TARGET_CACHE_BYTES = 64 * 1024**2
-_DEFAULT_TARGET_CACHE_ENTRIES = 64
-_DEFAULT_TARGET_CACHE_BYTES = 16 * 1024**2
 _DECIMAL_CHUNK_DIGITS = 9
 _DECIMAL_RADIX = 10**_DECIMAL_CHUNK_DIGITS
 _INTEGER_MAGNITUDE_BOUND = 10**MAX_PACKET_INTEGER_DIGITS
@@ -57,12 +54,12 @@ TIMING_SINK: ContextVar[Any] = ContextVar("lean_timing_sink", default=None)
 MAX_OBLIGATION_WORKERS = 1
 _LEAN_STARTED = b"\x00lean-launch-v1:started\n"
 _LEAN_EXEC_FAILED = b"\x00lean-launch-v1:exec-failed\n"
-_LEAN_RUNNER = """import os, resource, sys
+_LEAN_RUNNER = """import os, resource, runpy, sys
 memory, cpu, output = map(int, sys.argv[1:])
-resource.setrlimit(resource.RLIMIT_AS, (memory, memory))
+guard = runpy.run_path('/input/resource_guard.py')
+guard['_restrict']({'memory_bytes': memory, 'pids': 256,
+                    'open_files': 256, 'file_size_bytes': output})
 resource.setrlimit(resource.RLIMIT_CPU, (cpu, cpu))
-resource.setrlimit(resource.RLIMIT_FSIZE, (output, output))
-resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
 # Unlink the FIFO before any candidate executes. Neither Lean nor the container
 # init inherits this descriptor, so /proc ancestor FDs cannot forge status.
 status = os.open('/launch-status/channel', os.O_WRONLY | os.O_CLOEXEC)
@@ -504,6 +501,7 @@ class LeanRuntime:
         return {
             **self._identity,
             "launcher_sha256": hashlib.sha256(_LEAN_RUNNER.encode()).hexdigest(),
+            "resource_guard_sha256": sha256_file(Path(__file__).with_name("sandbox_worker.py")),
         }
 
     @pooled_cpu
@@ -539,6 +537,7 @@ class LeanRuntime:
                 **inputs,
                 "Main.lean": source.encode(),
                 "runner.py": _LEAN_RUNNER.encode(),
+                "resource_guard.py": Path(__file__).with_name("sandbox_worker.py").read_bytes(),
             }.items():
                 if Path(name).name != name:
                     raise ValueError("invalid runtime input basename")

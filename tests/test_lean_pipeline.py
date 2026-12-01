@@ -13,6 +13,8 @@ from papers_to_proof_problems.lean.sources import encoded
 
 IDENTITY = {**ENVIRONMENT, "fixture": True}
 
+pytestmark = pytest.mark.usefixtures("lean_execution")
+
 
 @pytest.fixture
 def settings():
@@ -76,7 +78,7 @@ def send(body, key, timeout):
             "assumptions_faithful": "pass",
             "conclusion_complete": "pass",
             "wellposed": "pass",
-            "reasons": [],
+            "reasons": ["The domains, hypotheses and full conclusion match the source problem."],
             "unresolved_issues": [],
         }
         if stage == "diagnostic_review":
@@ -370,3 +372,232 @@ def test_admission_authenticates_reused_blind_review_after_diagnostic_repair(
         len(list(output.glob("problems/*/authoring/attempt-*/round-01/semantic_review/reuse.json")))
         == 1
     )
+
+
+def _add_second_problem(problems):
+    first = json.loads(problems.read_text().splitlines()[0])
+    second = {
+        **first,
+        "problem_id": "p2",
+        "problem": "Again, prove every natural number equals itself.",
+    }
+    problems.write_bytes(encoded(first) + encoded(second))
+
+
+def test_resume_refuses_a_sealed_outcome_copied_to_another_source(problems, tmp_path, settings):
+    import shutil
+
+    _add_second_problem(problems)
+    output = tmp_path / "lean"
+    run(problems, output, settings, formalize_only=True)
+    records, _, _ = load_problems(problems)
+    source = output / "problems" / records[0].source_key
+    destination = output / "problems" / records[1].source_key
+    shutil.rmtree(destination)
+    shutil.copytree(source, destination)
+    before = (output / "lean.admitted.public.jsonl").read_bytes()
+    with pytest.raises(ValueError, match="current NL source"):
+        run(problems, output, settings, formalize_only=True, resume=True)
+    assert (output / "lean.admitted.public.jsonl").read_bytes() == before
+
+
+def _write_submission(settings, prompt, workspace, directory, **kwargs):
+    (workspace / "submission.json").write_bytes(
+        encoded({"nl_proof": "Reflexivity.", "lean_proof": "by intro n; rfl"})
+    )
+    return {"status": "completed"}
+
+
+def test_submitted_proof_timeout_allows_the_next_attempt(problems, tmp_path, settings):
+    calls = []
+
+    def check(public, proof, **kwargs):
+        calls.append(1)
+        if len(calls) == 1:
+            return {
+                "status": "unknown",
+                "valid": False,
+                "checks": {
+                    "wellformed": {"status": "pass"},
+                    "proof": {"status": "unknown", "diagnostics": {"timeout": True}},
+                },
+            }
+        return verification(public, proof, **kwargs)
+
+    output = tmp_path / "lean"
+    result = pipeline.run(
+        problems,
+        output,
+        settings,
+        author=author,
+        assets_preflight=preflight,
+        pi_runner=_write_submission,
+        proof_checker=check,
+        send=send,
+        key_loader=lambda: "offline-key",
+    )
+    assert result["verified"] == 1 and len(calls) == 2
+    outcome = json.loads(next(output.glob("problems/*/outcome.json")).read_text())
+    assert outcome["solve"]["attempts"][0] == {
+        "attempt": "solve-01",
+        "status": "unknown",
+        "reason": "proof_timeout",
+    }
+
+
+@pytest.mark.parametrize("failure", ["no_submission", "invalid_proof", "pi_unknown"])
+def test_failed_rescue_retains_semantic_warnings(problems, tmp_path, settings, failure):
+    def pi(settings, prompt, workspace, directory, **kwargs):
+        if kwargs["rescue"]:
+            (workspace / "formulation_issues.json").write_bytes(
+                encoded(
+                    {
+                        "verdict": "semantic_mismatch",
+                        "explanation": "The target omits a source hypothesis.",
+                    }
+                )
+            )
+            if failure == "invalid_proof":
+                _write_submission(settings, prompt, workspace, directory)
+        return {
+            "status": "unknown" if kwargs["rescue"] and failure == "pi_unknown" else "completed"
+        }
+
+    output = tmp_path / "lean"
+    result = pipeline.run(
+        problems,
+        output,
+        settings,
+        references=problems,
+        author=author,
+        assets_preflight=preflight,
+        pi_runner=pi,
+        proof_checker=lambda *a, **k: {"status": "fail", "valid": False},
+        send=send,
+        key_loader=lambda: "offline-key",
+    )
+    assert result["states"] == {"needs_review": 1}
+    note = next(output.glob("problems/*/rescue/formulation_issues.json"))
+    assert json.loads(note.read_text())["verdict"] == "semantic_mismatch"
+    assert rows(output / "lean.problems.public.jsonl") == []
+
+
+def test_rescue_review_failure_is_sealed_and_does_not_abort_the_collection(
+    problems, tmp_path, settings
+):
+    _add_second_problem(problems)
+    reviews = []
+
+    def transport(body, key, timeout):
+        if json.loads(body)["text"]["format"]["name"] == "semantic_review":
+            reviews.append(1)
+            if len(reviews) % 2 == 0:
+                raise authoring.AuthoringError("provider_http_429")
+        return send(body, key, timeout)
+
+    def pi(settings, prompt, workspace, directory, **kwargs):
+        if kwargs["rescue"]:
+            (workspace / "formulation_issues.json").write_bytes(
+                encoded({"verdict": "no_issues", "explanation": "Faithful."})
+            )
+            return _write_submission(settings, prompt, workspace, directory)
+        return {"status": "completed"}
+
+    output = tmp_path / "lean"
+    options = dict(
+        references=problems,
+        author=author,
+        assets_preflight=preflight,
+        pi_runner=pi,
+        proof_checker=verification,
+        send=transport,
+        key_loader=lambda: "offline-key",
+    )
+    result = pipeline.run(problems, output, settings, **options)
+    assert result["states"] == {"unknown": 2} and result["finished"] == 2
+    assert len(reviews) == 4
+    assert pipeline.run(problems, output, settings, resume=True, **options)["finished"] == 2
+    assert len(reviews) == 4  # no automatic retry of the failed paid review
+
+
+@pytest.mark.parametrize("phase", ["authoring", "verification"])
+def test_resource_failure_is_a_durable_outcome(problems, tmp_path, settings, phase):
+    from papers_to_proof_problems.lean.process_resources import ProcessResourceError
+
+    def failure(*args, **kwargs):
+        raise ProcessResourceError("aggregate process-tree RSS memory budget exceeded")
+
+    output = tmp_path / "lean"
+    options = dict(
+        author=failure if phase == "authoring" else author,
+        proof_checker=failure if phase == "verification" else verification,
+        pi_runner=_write_submission,
+        assets_preflight=preflight,
+        send=send,
+        key_loader=lambda: "offline-key",
+    )
+    result = pipeline.run(problems, output, settings, **options)
+    expected = "error" if phase == "authoring" else "unknown"
+    assert result["states"] == {expected: 1}
+    assert pipeline.run(problems, output, settings, resume=True, **options)["states"] == {
+        expected: 1
+    }
+
+
+@pytest.mark.parametrize("reasons", [[], ["   "]])
+def test_rescue_blind_review_requires_written_reasons(problems, tmp_path, settings, reasons):
+    reviews = []
+
+    def transport(body, key, timeout):
+        response = json.loads(send(body, key, timeout))
+        if json.loads(body)["text"]["format"]["name"] == "semantic_review":
+            reviews.append(1)
+            if len(reviews) == 2:
+                block = response["output"][0]["content"][0]
+                result = json.loads(block["text"])
+                result["reasons"] = reasons
+                block["text"] = json.dumps(result)
+        return encoded(response)
+
+    def pi(settings, prompt, workspace, directory, **kwargs):
+        if kwargs["rescue"]:
+            (workspace / "formulation_issues.json").write_bytes(
+                encoded({"verdict": "no_issues", "explanation": "Faithful."})
+            )
+            return _write_submission(settings, prompt, workspace, directory)
+        return {"status": "completed"}
+
+    output = tmp_path / "lean"
+    result = pipeline.run(
+        problems,
+        output,
+        settings,
+        references=problems,
+        author=author,
+        assets_preflight=preflight,
+        pi_runner=pi,
+        proof_checker=verification,
+        send=transport,
+        key_loader=lambda: "offline-key",
+    )
+    assert result["states"] == {"needs_review": 1}
+    assert len(reviews) == 2
+
+
+def test_resume_refuses_another_runs_outcome_with_the_same_nl_source(problems, tmp_path, settings):
+    import shutil
+
+    first, second = tmp_path / "first", tmp_path / "second"
+    run(problems, first, settings, formalize_only=True)
+    row = json.loads(problems.read_text().splitlines()[0])
+    row["source_url"] = "https://example.org/updated-paper-source"
+    problems.write_bytes(encoded(row))
+    run(problems, second, settings, formalize_only=True)
+    source = next((first / "problems").iterdir())
+    destination = second / "problems" / source.name
+    shutil.rmtree(destination)
+    shutil.copytree(source, destination)
+    before = (second / "lean.admitted.public.jsonl").read_bytes()
+    with pytest.raises(ValueError, match="different run identity"):
+        run(problems, second, settings, formalize_only=True, resume=True)
+    assert (second / "lean.admitted.public.jsonl").read_bytes() == before

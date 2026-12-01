@@ -39,53 +39,6 @@ from .resources import (
 RSS_BUDGET_EXCEEDED = "aggregate process-tree RSS memory budget exceeded"
 # How long a memory-killed command's processes may take to exit after SIGKILL.
 MEMORY_KILL_EXIT_SECONDS = 5.0
-MAX_CANDIDATE_BYTES = 1024 * 1024
-
-
-def read_candidate(workspace: Path, filename: str) -> str:
-    """Collect bounded UTF-8 artifact text using no-follow directory handles."""
-    if not isinstance(filename, str) or not filename or "\\" in filename or "\x00" in filename:
-        raise ValueError("Candidate must be a UTF-8 submission file under /app")
-    relative = filename.removeprefix("/app/")
-    parts = relative.split("/")
-    if any(part in {"", ".", ".."} for part in parts) or relative.startswith("/"):
-        raise ValueError("Candidate must be a UTF-8 submission file under /app")
-    descriptors = []
-    try:
-        parent = os.open(workspace, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
-        descriptors.append(parent)
-        for part in parts[:-1]:
-            parent = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=parent)
-            descriptors.append(parent)
-        fd = os.open(parts[-1], os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW, dir_fd=parent)
-        descriptors.append(fd)
-        properties = os.fstat(fd)
-        if (
-            not stat.S_ISREG(properties.st_mode)
-            or not 0 <= properties.st_size <= MAX_CANDIDATE_BYTES
-        ):
-            raise ValueError("Candidate must be a bounded regular UTF-8 file")
-        with os.fdopen(fd, "rb", closefd=False) as stream:
-            data = stream.read(MAX_CANDIDATE_BYTES + 1)
-        if len(data) > MAX_CANDIDATE_BYTES:
-            raise ValueError("Candidate exceeds the size limit")
-        return data.decode("utf-8")
-    except (OSError, UnicodeError, ValueError, RecursionError):
-        raise ValueError("Candidate must be a bounded regular UTF-8 file under /app") from None
-    finally:
-        for descriptor in reversed(descriptors):
-            os.close(descriptor)
-
-
-ENVIRONMENT_INSTRUCTIONS = """Execution environment contract:
-Keep persistent code, checkpoints, logs and submissions under /app. Only file
-and directory changes under /app persist between tool calls. The read, write and edit tools access
-only /app; relative paths start there.
-Every bash call starts a fresh shell with a fresh /tmp. Shell variables and the
-current working directory reset for each call. All child processes,
-including nohup, disowned and background jobs, stop when that call returns.
-Run searches in the foreground in chunks within the per-command time limit,
-and save checkpoints to /app before each chunk ends.\n\n"""
 
 
 class SandboxError(RuntimeError):
@@ -242,25 +195,6 @@ class MeteredPopen(subprocess.Popen):
             delay = min(delay * 2, remaining, 0.05)
             time.sleep(delay)
         return self.returncode
-
-
-def cpu_usage_record(meter: CpuMeter | dict | None, wall_seconds: float, cpus: int) -> dict:
-    """One measured interval: CPU seconds, wall seconds, allotted CPUs and utilization.
-
-    utilization = cpu_seconds / (wall_seconds x cpus); null without a positive
-    interval or when no launched process was measured (none launched is zero).
-    """
-    snapshot = (
-        meter.snapshot() if isinstance(meter, CpuMeter) else dict(meter or CpuMeter().snapshot())
-    )
-    wall = float(wall_seconds)
-    measured = (
-        snapshot["processes"] == 0 or snapshot["unmeasured_processes"] < snapshot["processes"]
-    )
-    utilization = (
-        snapshot["cpu_seconds"] / (wall * cpus) if wall > 0 and cpus > 0 and measured else None
-    )
-    return {"cpus": cpus, "wall_seconds": wall, **snapshot, "utilization": utilization}
 
 
 def _kill_group(process: subprocess.Popen, signum: int = signal.SIGKILL) -> None:

@@ -42,7 +42,10 @@
     "Problem-only JSONL bridge; reference answers are isolated opt-in rescue guidance.",
     "New sequential controller and pinned Pi JSONL tool bridge, private evidence, sealed outputs and conservative resume.",
     "Attempt-local successful checks/reviews retained with original receipts; global target cache and extracted-rootfs cache omitted.",
-    "Scientific/CS pipelines, dataset catalogs/publishing and generic evaluation/add-on services are not ported."
+    "Scientific/CS pipelines, dataset catalogs/publishing and generic evaluation/add-on services are not ported.",
+    "Post-port review fixes preserve rescue warnings independently of proof success, source-bind sealed outcomes, distinguish proof deadlines from infrastructure failures, and retain authoring CPU contexts.",
+    "Exporter/verifier launchers load the worker resource guard from a readonly input copy; its digest binds runtime identity and obligation reuse without changing the trusted Lean sources.",
+    "SDK identity rejects untracked symlink targets; Linux execution mocks skip where CPU affinity is unavailable."
   ],
   "pi_dependencies": {
     "@earendil-works/pi-ai": "1.4.0",

@@ -28,6 +28,8 @@ you can use either feature, both, or neither.
    proof. Each gets **900 seconds**, **256,000 cumulative output tokens**
    (including reasoning and compaction), and at most **32,768 per request**.
    Each attempt starts a fresh public workspace and session.
+   A submitted-proof timeout consumes that attempt; it does not cancel the
+   remaining attempts when the fixed target and checker are healthy.
 6. Independently reconstruct the frozen target and replay the submitted
    expression in a fresh Lean kernel process, auditing transitive axioms. A
    helper's success message, exporter JSON, modified local target or successful
@@ -35,8 +37,12 @@ you can use either feature, both, or neither.
 7. Optionally, after ordinary attempts fail, use a matching NL reference answer
    for one private **Sol/xhigh** rescue attempt, with 1,800 seconds and the same
    token bounds. Require explicit formulation-issue classification. A semantic
-   mismatch or uncertainty becomes `needs_review`, even if the proof verifies.
-   Other successful rescues require a fresh blind semantic review before export.
+   mismatch or uncertainty becomes `needs_review` regardless of whether a proof
+   was submitted or verified. Notes survive failed rescue attempts.
+   Other successful rescues require a fresh blind semantic review with concrete,
+   nonblank reasons before export; approval flags alone cannot clear the gate.
+   A failed review request is retained as an `unknown` outcome so other problems
+   can continue; the failed paid stage is not automatically retried.
 
 Formalization supports up to **32 ordinary `def`/`abbrev` declarations** using
 the versioned `-- datapipelines-definitions-v2` header. This transport marker is
@@ -74,6 +80,12 @@ sequentially; `cpus` selects CPUs inside the controller's existing affinity.
 Tool commands have a 120-second ceiling, an 8-GiB resource budget and bounded
 output. The public Lean feedback helper has a 90-second timeout. Trusted checks
 have 180 seconds per process and a 600-second end-to-end proof deadline.
+Checker exporters/verifiers and Pi tools both install the affinity/namespace
+seccomp filter and process/file-descriptor rlimits before executing Lean.
+The checker uses per-process rlimits and the aggregate RSS watchdog; tool cgroups
+are separate. `RLIMIT_NPROC` counts the real user's processes, rather than only
+this run's processes. The checker guard is copied into its readonly input mount
+and its hash is part of the runtime/check-reuse identity.
 
 ## Setup
 
@@ -115,6 +127,8 @@ Setup runs `npm ci --ignore-scripts` from the bundled lockfile. Direct pins are
 and `typebox` **1.3.27**. The trusted driver, SDK tests and lockfile are copied
 unchanged from the source revision recorded in `lean-port-provenance.json`.
 No `node_modules` tree enters this repository or its wheel.
+The installed tree must have no directory symlinks. npm's `.bin` file links are
+allowed only when their target bytes are inside the fully hashed dependency tree.
 
 Copy [`examples/lean-config.json`](../examples/lean-config.json), replace all
 placeholder paths and the solver SHA-256, and select `apptainer` or `singularity`.
@@ -195,7 +209,10 @@ proof-problems lean run --problems runs/nl/problems.public.jsonl \
 ```
 
 An exclusive writer lock prevents concurrent controllers. Resume authenticates
-all sealed outcomes before rewriting exports. It does not rerun completed
+all sealed outcomes, their exact source identity, and the complete run binding
+(including provenance, configuration, implementation and assets) before rewriting
+exports. Copying an outcome directory from another source or run does not make it reusable.
+It does not rerun completed
 discarded or unsolved problems. Interrupted, unsealed work is **not retried
 automatically**, because its paid API outcome may be ambiguous. Completed
 infrastructure failures remain explicit; choose a new run to retry intentionally.
@@ -216,7 +233,9 @@ hashed, and replacing a selected checker asset stops the run.
 The ordinary offline suite tests both NL tasks and the optional Lean controller,
 including fresh/reused reviews, compile repairs, exact targets, private-reference
 isolation, malformed submissions, sandbox arguments, CPU bounds, unknown outcomes
-and seal tampering. Pi's separate SDK suite uses local fake providers; it requires
+and seal tampering. Linux execution mocks are skipped when CPU-affinity support
+is absent, so the ordinary macOS development suite remains usable. Portable
+authoring, declaration and codec checks still run. Pi's separate SDK suite uses local fake providers; it requires
 Node and the installed pinned dependencies, but no provider credentials.
 
 To run actual kernel controls on a machine with the configured SIFs:

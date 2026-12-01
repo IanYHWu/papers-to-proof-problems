@@ -18,7 +18,7 @@ from papers_to_proof_problems.lean.submission import read_json_file, read_submis
 
 
 @pytest.fixture
-def sandbox(tmp_path, monkeypatch):
+def sandbox(tmp_path, monkeypatch, lean_execution):
     image = tmp_path / "solver.sif"
     image.touch()
     workspace = tmp_path / "public"
@@ -154,7 +154,8 @@ def test_pi_jsonl_bridge_routes_only_allowed_tools_and_redacts_split_secrets(
     assert "[REDACTED]" in (tmp_path / "stderr.log").read_text()
 
 
-def test_pinned_pi_identity_binds_actual_sdk_code(tmp_path):
+@pytest.fixture
+def pi_installation(tmp_path):
     for name in pi.PI_FILES:
         (tmp_path / name).write_bytes((ASSETS / "pi" / name).read_bytes())
     for package, version in (
@@ -165,6 +166,11 @@ def test_pinned_pi_identity_binds_actual_sdk_code(tmp_path):
         path = tmp_path / "node_modules" / package
         path.mkdir(parents=True)
         (path / "package.json").write_text(json.dumps({"version": version}))
+    return tmp_path
+
+
+def test_pinned_pi_identity_binds_actual_sdk_code(pi_installation):
+    tmp_path = pi_installation
     before = pi.pi_identity(tmp_path)
     code = tmp_path / "node_modules/typebox/index.js"
     code.write_text("// changed SDK code")
@@ -177,7 +183,7 @@ def test_pinned_pi_identity_binds_actual_sdk_code(tmp_path):
 
 @pytest.mark.parametrize("negative_status", ["fail", "unknown"])
 def test_execution_controls_require_real_pass_and_definitive_placeholder_rejection(
-    monkeypatch, negative_status
+    monkeypatch, negative_status, lean_execution
 ):
     from papers_to_proof_problems.lean.config import execution_controls
 
@@ -224,7 +230,68 @@ def test_file_digest_reuse_never_masks_runtime_asset_replacement(tmp_path, monke
     )
     engine = LeanRuntime(LeanConfig(image=image, manifest=manifest))
     assert engine.identity["image_sha256"] == first
+    before = len(calls)
     image.write_bytes(b"evil-image")  # same length, different metadata/content
-    assert sources.sha256_file(image, cache=True) != first and len(calls) == 2
+    assert sources.sha256_file(image, cache=True) != first and len(calls) == before + 1
     with pytest.raises(RuntimeError, match="assets changed"):
         _ = engine.identity
+
+
+@pytest.mark.parametrize("kind", ["package_directory", "module_root", "unhashed_file"])
+def test_pi_identity_rejects_unhashed_aliases(pi_installation, kind):
+    root = pi_installation
+    modules = root / "node_modules"
+    if kind == "module_root":
+        target = root / "linked_modules"
+        modules.rename(target)
+        modules.symlink_to(target, target_is_directory=True)
+    elif kind == "package_directory":
+        package = modules / "typebox"
+        target = root / "linked_typebox"
+        package.rename(target)
+        package.symlink_to(target, target_is_directory=True)
+    else:
+        target = root / "unhashed.js"
+        target.write_text("// outside the hashed SDK tree")
+        (modules / "typebox/index.js").symlink_to(target)
+    with pytest.raises(ValueError, match="symlink"):
+        pi.pi_identity(root)
+
+
+def test_pi_identity_allows_npm_file_links_with_hashed_targets(pi_installation):
+    modules = pi_installation / "node_modules"
+    code = modules / "typebox/index.js"
+    code.write_text("// original SDK code")
+    (modules / ".bin").mkdir()
+    (modules / ".bin/example").symlink_to("../typebox/index.js")
+    before = pi.pi_identity(pi_installation)
+    code.write_text("// revised SDK code")
+    assert pi.pi_identity(pi_installation) != before
+
+
+def test_checker_guard_locks_affinity_and_resource_limits(lean_execution):
+    script = """
+import errno,json,os,resource,runpy,sys
+guard=runpy.run_path(sys.argv[1])
+original=sorted(os.sched_getaffinity(0))
+os.sched_setaffinity(0,original[:1])
+guard['_restrict']({'memory_bytes': 256*1024**2, 'pids':256,
+                    'open_files':64, 'file_size_bytes':1024**2})
+try:
+    os.sched_setaffinity(0,original)
+except OSError as error:
+    assert error.errno == errno.EPERM
+else:
+    raise AssertionError('checker affinity could be expanded')
+assert resource.getrlimit(resource.RLIMIT_NPROC)[1] <= 256
+assert resource.getrlimit(resource.RLIMIT_NOFILE)[1] <= 64
+print('guard passed')
+"""
+    result = subprocess.run(
+        [sys.executable, "-c", script, str(ASSETS / "sandbox_worker.py")],
+        capture_output=True,
+        text=True,
+        timeout=10,
+        check=True,
+    )
+    assert result.stdout.strip() == "guard passed"

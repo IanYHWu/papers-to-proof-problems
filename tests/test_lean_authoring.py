@@ -698,3 +698,40 @@ def test_provider_echoed_effort_must_match_requested_stage(source):
     response = json.loads(wire(review(), request, reasoning={"effort": "xhigh"}))
     with pytest.raises(AuthoringError, match="provider_reasoning_effort"):
         parse_response(response, request)
+
+
+def test_background_checks_keep_the_parent_cpu_and_memory_lease(source, tmp_path, lean_execution):
+    import os
+
+    from papers_to_proof_problems.lean.resources import (
+        cpu_lease,
+        current_cpu_ids,
+        current_process_budget,
+    )
+
+    available = sorted(os.sched_getaffinity(0))
+    if len(available) < 9:
+        pytest.skip("requires more than the old eight-CPU fallback")
+    selected = available[:9]
+    observed = []
+
+    class Checker:
+        def compile(self, value, path):
+            return checks()
+
+        def __call__(self, value, path):
+            with cpu_lease():
+                observed.append((current_cpu_ids(), current_process_budget()))
+            return checks()
+
+    with cpu_lease(cpu_ids=selected):
+        parent = current_process_budget()
+        result = process_source(
+            source,
+            tmp_path / "problem",
+            checker=Checker(),
+            send=fake_transport([]),
+            key_loader=lambda: "offline-key",
+        )
+    assert result["status"] == "accepted"
+    assert observed == [(tuple(selected), parent)]

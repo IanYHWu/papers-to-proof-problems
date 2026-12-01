@@ -8,6 +8,8 @@ import pytest
 from papers_to_proof_problems.lean import check_reuse
 from papers_to_proof_problems.lean import runtime as lean
 
+pytestmark = pytest.mark.usefixtures("lean_execution")
+
 
 class Engine(lean.LeanRuntime):
     def __init__(self, tmp_path):

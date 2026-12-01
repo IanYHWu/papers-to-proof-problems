@@ -3,6 +3,16 @@
 from papers_to_proof_problems import storage
 
 
+def test_execution_fixture_skips_when_linux_capabilities_are_absent(request, monkeypatch):
+    import os
+
+    import pytest
+
+    monkeypatch.delattr(os, "sched_getaffinity", raising=False)
+    with pytest.raises(pytest.skip.Exception):
+        request.getfixturevalue("lean_execution")
+
+
 def test_nl_identity_ignores_optional_lean_but_tracks_nl_implementation(tmp_path, monkeypatch):
     package = tmp_path / "package"
     package.mkdir()
