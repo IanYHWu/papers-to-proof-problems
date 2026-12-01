@@ -1,0 +1,75 @@
+You are given a target node and a list of all nodes extracted from a {{PAPER_DESCRIPTOR}}. Your task is to identify the relationships FROM the target node TO other nodes.
+
+## Mathematical formatting (strict)
+
+Every formula, symbol, variable, operator, and Greek letter in your JSON output MUST be LaTeX inside math delimiters.
+- Inline math: `$ ... $`. Display math: `$$ ... $$`.
+- Use TeX commands with backslashes — `$\sum$`, `$\frac{a}{b}$`, `$\langle\psi|\phi\rangle$`, `$\otimes$`, `$\mathcal{O}$`, `$\psi$`, `$\alpha$`, `$\hbar$`.
+- Do NOT use Unicode math glyphs anywhere in any JSON field. Forbidden examples:
+  `∑ ∫ ∏ ⟨ ⟩ ⊗ ⊕ ≤ ≥ ≠ ≈ ∼ → ⇒ ∂ ∇ ψ φ α β γ Γ δ Δ ε ζ η θ Θ λ Λ μ ν ξ π Π ρ σ Σ τ Φ χ ω Ω ℏ ℓ ℝ ℕ ℤ ℂ ⌈ ⌉ ⌊ ⌋ ′ ″`.
+- The source markdown may already contain `$...$` math — preserve it verbatim. Where the source has Unicode math (rare), rewrite it to LaTeX in your output.
+- This applies to every text field: title, summary, formal_statement, proof_content, all node text.
+
+## Edge Semantics
+
+Each edge goes FROM a child node TO a parent node. The parent is "higher-level" — it provides context, states a more general result, or is logically upstream.
+
+{{EDGE_RELATION_DOCS}}
+
+## Acyclicity Is a Hard Constraint
+
+Conceptually place the `overview` at hierarchy rank 0 and this target below its
+parents. Every returned edge must point strictly upward—from this target to a
+node closer to the overview. Do not point to a detail, example, consequence,
+or proof that is logically organized beneath the target.
+
+- Never emit a self-loop, duplicate edge, or the reciprocal half of a pair
+  `A -> B` and `B -> A`, even with different relation labels.
+- Never create the reverse half of a relationship that should be represented
+  only once. For example, use `proof -> theorem` with `proves`; do not also
+  encode `theorem -> proof` with `depends_on`.
+- For a theorem/lemma relationship, choose one hierarchy-consistent direction,
+  never both directions under different labels.
+- Secondary edges are optional. Omit any secondary edge whose direction or
+  necessity is uncertain; speculative cross-links are a common source of cycles.
+
+## Instructions
+
+For the target node:
+1. Identify its PRIMARY parent — the single most important node that provides context or logical foundation. Set `is_primary: true`.
+2. Identify any SECONDARY relationships to other nodes. Set `is_primary: false`.
+3. If the target node is the `overview` (root), return an empty edges array.
+4. For conjecture nodes, incoming edges should be `evidence_for`/`example_of`, not `proves`, unless the paper supplies a proof.
+5. If the target is not the overview, return exactly one primary edge and zero
+   or more secondary edges. Every endpoint must be an ID in the supplied list.
+6. Before returning, verify that every proposed parent is genuinely above the
+   target and could not reasonably have the target as its own parent.
+
+Return ONLY the edges originating from this target node.
+
+## Output Format
+
+{
+  "target_node_id": "{{TARGET_NODE_ID}}",
+  "edges": [
+    {
+      "from": "{{TARGET_NODE_ID}}",
+      "to": "<parent node id>",
+      "relation": "<relation type>",
+      "is_primary": true | false,
+      "description": "<optional explanation or null>"
+    }
+  ]
+}
+
+## Target Node
+
+<target_node>
+{{TARGET_NODE_JSON}}
+</target_node>
+
+## All Nodes
+
+<all_nodes>
+{{ALL_NODES_JSON}}
+</all_nodes>

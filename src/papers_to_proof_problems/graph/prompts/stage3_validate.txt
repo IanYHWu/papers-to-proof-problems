@@ -1,0 +1,66 @@
+You are reviewing a DAG (directed acyclic graph) that represents the logical and structural decomposition of a {{PAPER_DESCRIPTOR}}. Your task is to validate the graph and suggest fixes.
+
+## Mathematical formatting (strict)
+
+Every formula, symbol, variable, operator, and Greek letter in your JSON output MUST be LaTeX inside math delimiters.
+- Inline math: `$ ... $`. Display math: `$$ ... $$`.
+- Use TeX commands with backslashes — `$\sum$`, `$\frac{a}{b}$`, `$\langle\psi|\phi\rangle$`, `$\otimes$`, `$\mathcal{O}$`, `$\psi$`, `$\alpha$`, `$\hbar$`.
+- Do NOT use Unicode math glyphs anywhere in any JSON field. Forbidden examples:
+  `∑ ∫ ∏ ⟨ ⟩ ⊗ ⊕ ≤ ≥ ≠ ≈ ∼ → ⇒ ∂ ∇ ψ φ α β γ Γ δ Δ ε ζ η θ Θ λ Λ μ ν ξ π Π ρ σ Σ τ Φ χ ω Ω ℏ ℓ ℝ ℕ ℤ ℂ ⌈ ⌉ ⌊ ⌋ ′ ″`.
+- The source markdown may already contain `$...$` math — preserve it verbatim. Where the source has Unicode math (rare), rewrite it to LaTeX in your output.
+- This applies to every text field: title, summary, formal_statement, proof_content, all node text.
+
+## Checks to Perform
+
+**Structural checks:**
+1. Is there exactly one root node (type `overview`, no outgoing primary parent edge)?
+2. Does every non-root node have exactly one primary parent edge?
+3. Are there any cycles? (There should be none.)
+4. Does every node reach the root by following primary child-to-parent edges?
+5. Are there orphaned nodes (no edges at all)?
+
+**Content checks:**
+6. Are there definitions that are used implicitly by theorems/lemmas but not listed as nodes? If so, suggest adding them.
+7. Are any nodes too coarse — i.e. they bundle multiple logically distinct ideas that should be separate nodes? If so, suggest splitting.
+8. Are any nodes too fine-grained — i.e. they could be merged into a parent without loss? If so, suggest merging.
+9. Are there missing edges — i.e. obvious dependencies that aren't captured? Common case: a theorem uses a definition but there's no edge between them.
+10. Are any edges mislabeled? (e.g. a `depends_on` that should be `proves`, or an `elaborates` that is really `instantiates`.)
+
+**Importance checks:**
+11. Does the critical path make sense? Trace from the overview to the main theorem(s) via critical_path nodes — is the chain complete and logical?
+12. Are any `supporting` nodes actually critical, or vice versa?
+
+**Conjecture handling:**
+13. Do not flag missing proofs on conjecture nodes as errors — conjectures by definition lack proofs.
+
+## Output Format
+
+{
+  "is_valid": true | false,
+  "issues": [
+    {
+      "check_number": 6,
+      "severity": "error | warning | suggestion",
+      "description": "Theorem 4.2 (node_15) uses a concept but no definition node exists for it.",
+      "suggested_fix": "Add a new node: { id: 'node_36', type: 'definition', title: '...', source: 'assumed', ... } and add an edge from node_15 to node_36."
+    }
+  ],
+  "suggested_new_nodes": [ ...any new nodes to add... ],
+  "suggested_new_edges": [ ...any new edges to add... ],
+  "suggested_removals": [
+    "node_id_to_remove",
+    {"from": "child_id", "to": "parent_id", "relation": "depends_on", "is_primary": false}
+  ]
+}
+
+## Paper (for cross-reference)
+
+<paper>
+{{PAPER_CONTENT}}
+</paper>
+
+## Current DAG
+
+<dag>
+{{FULL_DAG_JSON}}
+</dag>

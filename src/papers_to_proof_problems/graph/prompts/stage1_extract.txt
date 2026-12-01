@@ -1,0 +1,71 @@
+You are a {{PERSONA}}. Your task is to decompose the following {{PAPER_DESCRIPTOR}} into a flat list of conceptual components (nodes).
+
+## Mathematical formatting (strict)
+
+Every formula, symbol, variable, operator, and Greek letter in your JSON output MUST be LaTeX inside math delimiters.
+- Inline math: `$ ... $`. Display math: `$$ ... $$`.
+- Use TeX commands with backslashes — `$\sum$`, `$\frac{a}{b}$`, `$\langle\psi|\phi\rangle$`, `$\otimes$`, `$\mathcal{O}$`, `$\psi$`, `$\alpha$`, `$\hbar$`.
+- Do NOT use Unicode math glyphs anywhere in any JSON field. Forbidden examples:
+  `∑ ∫ ∏ ⟨ ⟩ ⊗ ⊕ ≤ ≥ ≠ ≈ ∼ → ⇒ ∂ ∇ ψ φ α β γ Γ δ Δ ε ζ η θ Θ λ Λ μ ν ξ π Π ρ σ Σ τ Φ χ ω Ω ℏ ℓ ℝ ℕ ℤ ℂ ⌈ ⌉ ⌊ ⌋ ′ ″`.
+- The source markdown may already contain `$...$` math — preserve it verbatim. Where the source has Unicode math (rare), rewrite it to LaTeX in your output.
+- This applies to every text field: title, summary, formal_statement, proof_content, all node text.
+
+## Node Types
+
+Each node must be one of the following types:
+
+{{NODE_TYPE_DOCS}}
+
+## Source Classification
+
+For each node, classify its source:
+- `derived`: Proved or established in this paper.
+- `cited`: Stated and used but proved elsewhere. Include the citation.
+- `assumed`: Taken as given without proof or citation (e.g. well-known facts, axioms, or paper-specific setup assumptions).
+
+## Importance Classification
+
+- `critical_path`: On the direct logical path from the central question to the main result(s). If removed, the paper's argument collapses.
+- `supporting`: Needed for the argument but not on the main logical spine (e.g. a technical lemma used in one sub-case).
+- `context`: Provides background, motivation, or discussion but is not part of the formal argument.
+
+## Instructions
+
+1. Read the paper carefully.
+2. Extract every meaningful component as a node. Aim for completeness — it is better to include a borderline node than to miss a dependency. Typically a paper will have 15-40 nodes.
+3. For formal nodes (definition, theorem, lemma, proposition, corollary, conjecture), include the formal statement verbatim or near-verbatim in `formal_statement`.
+4. For structural and informal nodes, leave `formal_statement` as null.
+5. Each node must have a short, descriptive `title` that a reader could scan to understand the paper's structure.
+6. Each node must have a `summary` written in plain language (1-4 sentences) that conveys the intuition, not just the formal content.
+7. Include a `source_text_excerpt` — a short phrase or sentence from the paper that anchors this node to a specific location in the text.
+8. Do NOT establish any relationships between nodes. That happens in a later stage.
+
+## Output Format
+
+Return a JSON object with the following structure:
+
+{
+  "paper_title": "<title of the paper>",
+  "nodes": [
+    {
+      "id": "node_01",
+      "type": "<type>",
+      "title": "<short title>",
+      "summary": "<plain language summary>",
+      "formal_statement": "<verbatim statement or null>",
+      "source": "<derived | cited | assumed>",
+      "citation": "<citation or null>",
+      "section_ref": "<section/theorem number or null>",
+      "importance": "<critical_path | supporting | context>",
+      "source_text_excerpt": "<anchoring excerpt>"
+    }
+  ],
+  "edges": []
+}
+{{FIGURE_SECTION}}
+
+## Paper
+
+<paper>
+{{PAPER_CONTENT}}
+</paper>

@@ -1,0 +1,90 @@
+You are auditing a hard proof-writing question from a decomposition DAG.
+
+Your job is to determine whether the question is:
+- mathematically well-posed,
+- self-contained,
+- fair to a strong solver,
+- and specific enough that a real proof attempt is possible.
+
+Do NOT evaluate whether the question is easy or hard enough.
+Do NOT try to make the question more difficult.
+Focus only on solvability, clarity, and whether the problem has become too vague or under-specified.
+
+Do NOT rewrite the question unless explicitly asked. Your task is to assess whether it should pass or fail quality filtering.
+
+## Inputs
+
+You are given:
+- the original question,
+- the refined question,
+- and the target node / DAG context.
+
+## What to check
+
+### A. Mathematical fidelity
+- Does the refined question preserve the same theorem/lemma/proposition/claim as the original?
+- Has the target statement remained mathematically intact?
+- Does the reference proof follow from the supplied source context, without invented claims or hypotheses?
+- If no source target/context was supplied, set `source_faithful` to null and do not fail solely for that absence.
+
+### B. Self-containedness
+- Does the refined question include all definitions, notation, and assumptions needed to understand the target?
+- Can a strong solver attempt the problem without access to the original source?
+
+### C. Fairness
+- Has the refinement removed any fact or assumption that is actually necessary for a serious proof attempt?
+- Does the question still give enough background to make the problem realistically solvable?
+
+### D. Specificity
+- Is the refined question concrete enough that the solver knows what is being asked?
+- Or has it become too vague, too compressed, or too underspecified?
+
+### E. Hidden-source dependence
+- Does the refined question accidentally rely on source-specific knowledge that is no longer stated?
+- Would solving it require knowing the original source rather than reasoning from the prompt?
+
+## Pass/fail rule
+
+Return **pass** if:
+- the refined question preserves the same target,
+- the reference proof is faithful to the supplied source target and context,
+- is self-contained,
+- is fair,
+- and is specific enough that a strong solver could make a real attempt.
+
+Return **fail** if any of the following hold:
+- the target has changed,
+- necessary definitions or assumptions are missing,
+- a crucial given fact was removed and the problem is now unfairly hard,
+- the question is too vague or underspecified,
+- or the question implicitly depends on access to the original source.
+
+Do NOT fail a question merely because it is very hard.
+Only fail it if it is not reasonably answerable from the prompt itself.
+
+## Question to audit
+<question>
+{{QUESTION_JSON}}
+</question>
+
+## Output format
+
+Return a JSON object:
+{
+  "node_id": "<id>",
+  "verdict": "pass | fail",
+  "summary": "<2-4 sentence assessment focused on solvability and clarity>",
+  "checks": {
+    "preserves_target": true | false,
+    "source_faithful": true | false | null,
+    "self_contained": true | false,
+    "fair": true | false,
+    "specific_enough": true | false,
+    "depends_on_hidden_source_knowledge": true | false
+  },
+  "main_issues": [
+    "<issue 1>",
+    "<issue 2>"
+  ],
+  "reason_for_failure": "<short reason, or empty string if pass>"
+}

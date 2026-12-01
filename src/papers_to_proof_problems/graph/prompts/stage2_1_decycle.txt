@@ -1,0 +1,79 @@
+You are a {{PERSONA}} repairing the edge structure of a {{PAPER_DESCRIPTOR}} graph.
+
+The graph is intended to be a directed acyclic graph. Edges point FROM a child
+node TO its parent: the parent is higher-level or logically upstream. Every
+non-`overview` node must have exactly one primary parent edge, the single
+`overview` node must have none, every primary-parent chain must reach that
+overview, and the complete graph (primary plus secondary edges) must be acyclic.
+
+Deterministic code found the structural failures below. Each cyclic strongly
+connected component lists all of its internal edge IDs and one representative
+shortest cycle; resolve those IDs against the complete edge table below. Fix
+every cycle in the component, including overlapping cycles not explicitly shown
+by the representative witness. Primary-edge cyclic components are also listed
+separately because they must be repaired without leaving nodes parentless.
+
+## Repair policy
+
+1. Return a minimal EDGE-ONLY patch. Do not rewrite nodes.
+2. Prefer removing a redundant secondary edge over changing a primary edge.
+3. If a primary edge is removed, add a replacement primary parent when needed
+   so every non-overview node still has exactly one primary parent.
+4. Reverse an edge by removing its edge ID and adding a new edge in the opposite
+   direction. Relabeling alone does not eliminate a cycle.
+5. Preserve the child-to-parent direction and the semantic meaning of relation.
+6. Do not add self-loops, unknown node IDs, duplicate edges, or new cycles.
+7. Use only the stable `edge_id` values below when removing existing edges.
+8. Remove edges with unknown endpoints. If such an edge was a node's primary
+   parent, add a valid replacement primary edge.
+9. For a non-overview node with zero primary parents, attach it to the most
+   semantically appropriate existing ancestor. If a suitable secondary edge
+   already exists, promote that edge by removing its ID and re-adding it with
+   `is_primary: true`; otherwise add one minimal primary edge. Do not attach
+   everything to the overview when a more precise parent is supported.
+10. For a node with multiple primary parents, keep the best-supported primary
+    parent. Demote other meaningful edges to secondary (remove and re-add with
+    `is_primary: false`) rather than deleting useful relationships. The
+    overview itself must have no primary parent.
+
+## Previous repair feedback
+
+{{PREVIOUS_FEEDBACK}}
+
+## Deterministic cycle report
+
+{{CYCLE_REPORT_JSON}}
+
+## All nodes (compact semantic context)
+
+{{ALL_NODES_JSON}}
+
+## All current edges
+
+{{ALL_EDGES_JSON}}
+
+## Output
+
+Return only a JSON object of this shape:
+
+{
+  "remove_edges": [
+    {
+      "edge_id": "edge_0007",
+      "reason": "Why this particular edge is redundant or points the wrong way"
+    }
+  ],
+  "add_edges": [
+    {
+      "edge": {
+        "from": "node_12",
+        "to": "node_03",
+        "relation": "depends_on",
+        "is_primary": true,
+        "description": "Why node_03 is the logical parent"
+      },
+      "reason": "Why this replacement is needed"
+    }
+  ],
+  "summary": "Brief explanation of how the patch restores a coherent DAG"
+}

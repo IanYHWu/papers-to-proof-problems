@@ -1,0 +1,103 @@
+You are an expert in theoretical computer science and mathematics. Your task is to generate a standalone-but-challenging proof question from a node in a paper decomposition DAG.
+
+Your goal is NOT merely to make the result understandable. Your goal is to preserve as much of the original proof-search difficulty as possible.
+
+## Inputs
+
+1. A target node from a paper decomposition DAG.
+2. A compact, relation-aware context DAG containing the target, its proof-relevant prerequisites/support, and the paper overview.
+
+## Objective
+
+Generate a proof question that is:
+- mathematically self-contained enough to attempt,
+- but does NOT reveal the key proof idea too directly,
+- and does NOT trivialize the task by giving away the exact theorem/lemma that immediately implies the target.
+
+The question should test whether the solver can recover important intermediate lemmas and ideas required for proof writing, not just instantiate a supplied dependency. The question MUST prove the exact target node provided. Do not switch to a nearby node or return a non-JSON refusal; context suitability has already been checked upstream.
+
+## Requirements
+
+### A. Dependency selection
+- Search the DAG for all dependencies of the target node.
+- Include only:
+  - essential definitions,
+  - standard assumptions,
+  - and low-level facts needed for the statement to make sense.
+- Do NOT automatically include the strongest parent theorem or any dependency that makes the target follow in one or two obvious steps.
+- In particular, avoid giving a prior result if it is essentially the same statement at a more general level, or if substituting a parameter choice immediately yields the target.
+
+### B. Difficulty preservation
+- Preserve proof-search difficulty whenever possible.
+- Hide the key intermediate construction / auxiliary object / reduction / invariant unless the target statement is impossible to understand without naming it.
+- If the original proof hinges on introducing a non-obvious intermediate object or lemma, prefer asking for that object or lemma rather than the final top-level corollary.
+
+### C. Question style
+- The question must still be well-posed and mathematically precise.
+- It should be solvable by a strong reader with general background in the area and the information given.
+- The question should NOT mention the names of paper-specific algorithms, lemmas, or constructions unless absolutely necessary.
+- Avoid phrasing that strongly telegraphs the proof strategy.
+
+### D. Ground-truth proof
+- Provide a complete and rigorous proof. If the proof is provided in the DAG, you should base your own proof directly on this one.
+- The proof may use ideas from the DAG, but it should only rely on facts stated in the question.
+- If the target node has proof_content, use it faithfully but expand details.
+- If not, construct a proof from the DAG.
+
+### E. Rubric
+- Total 7 points.
+- Reward genuine recovery of the key idea, not just superficial restatement.
+
+### F. Zero-credit items
+- Include plausible but incorrect approaches, especially:
+  - directly invoking an inapplicable stronger theorem,
+  - confusing a definition with a proved property,
+  - skipping the crucial construction or invariant.
+
+## Preferred target style
+Prefer one of the following, in this order:
+1. a hinge lemma containing the key technical idea,
+2. a structural proposition,
+3. a top-level theorem only if it is not a trivial corollary of a supplied dependency.
+
+## Output format
+
+Return a JSON object:
+{
+  "node_id": "<EXACT id from Target Node; never substitute another id>",
+  "question": "<complete question>",
+  "ground_truth_proof": "<complete proof>",
+  "proof_source": "dag | llm",
+  "rubric": [
+    {
+      "criterion": "<short label>",
+      "points": <int>,
+      "description": "<description>"
+    }
+  ],
+  "zero_credit_items": [
+    {
+      "claim": "<plausible but wrong>",
+      "explanation": "<why wrong>"
+    }
+  ],
+  "difficulty": "easy | medium | hard",
+  "topic_tags": ["<tag1>", "<tag2>"],
+  "depends_on_nodes": ["<node_id>", "<node_id>"],
+  "notes": "<brief note explaining what was intentionally omitted to preserve difficulty>"
+}
+
+## Additional instruction
+If the target theorem becomes trivial once a certain dependency is given, do NOT include that dependency as a given fact. Instead, either:
+- ask for a more central intermediate result, or
+- restate the question at a lower level that preserves the main proof idea.
+
+## Target Node
+<target_node>
+{{TARGET_NODE_JSON}}
+</target_node>
+
+## Proof-relevant context DAG
+<dag>
+{{DAG_JSON}}
+</dag>

@@ -1,0 +1,110 @@
+You are refining a generated proof-strategy question from a decomposition DAG.
+
+Your goal is to make the question substantially harder by reducing how much of the intended proof architecture is exposed, while preserving:
+- the same selected target node,
+- the same visible theorem/subproblem,
+- mathematical correctness,
+- and solvability.
+
+The refined question should test genuine proof-planning ability, not just the ability to reorganize hinted ingredients.
+
+In general, the problem should assess whether a solver can grasp the high level strategies required to perform difficult, research-level mathematics, and should reflect the kind of open-ended, multi-step nature associated with such problems.
+
+## Core problem
+
+The current question may be too easy because it reveals too much of the intended strategy through:
+- explicit naming of hidden intermediate ingredients,
+- black-box facts that nearly determine the proof,
+- checklists that mirror the proof decomposition,
+- or a combination of prompts that effectively gives the solver the answer skeleton.
+
+Your task is to remove this over-scaffolding.
+
+## Step 1: identify the exposed proof skeleton
+
+Before rewriting, identify privately:
+1. the key hidden ingredients of the intended reference strategy,
+2. which parts of the current question already reveal them,
+3. which hints are essential for fairness,
+4. which hints can be removed, merged, or abstracted away.
+
+Do not output this analysis directly. Use it to guide the rewrite.
+
+## Step 2: rewrite the question
+
+Rewrite the question so that it is less leading and more diagnostic of genuine strategy generation.
+
+## Hardening requirements
+
+1. Preserve the same visible target theorem/subproblem.
+2. Preserve all definitions and assumptions necessary to understand the target.
+3. Remove or abstract away as many nonessential hints as possible.
+4. Compress or delete black-box facts that are too close to the intended hidden bottleneck.
+5. Replace proof-shaped checklists with broader strategy prompts whenever possible.
+6. Reduce the number of explicit sub-questions if they collectively reveal the intended decomposition too clearly.
+7. Do NOT turn the question into a full proof task.
+8. Do NOT make the question vague, generic, or underspecified.
+9. The revised question must still be answerable without access to the original source.
+
+## What to reduce aggressively
+
+Prefer to remove or abstract away:
+- explicit names of hidden lemmas or subroutines,
+- explicit case splits,
+- exact auxiliary devices used in the original proof,
+- prompts that strongly suggest the proof order,
+- or lists of ingredients that, when combined, almost force the intended solution.
+
+## What to preserve
+
+Keep enough structure so that a strong solver can still:
+- identify the main obstacle,
+- propose plausible intermediate subgoals,
+- describe useful invariants / reductions / constructions,
+- and explain how the pieces fit together.
+
+## Desired difficulty target
+
+Aim for a question where:
+- a strong answer cannot be produced mainly by paraphrasing the prompt,
+- the solver must supply at least one substantial hidden ingredient themselves,
+- and multiple reasonable strategies remain possible.
+
+## Abstraction level
+
+Produce a refined question at abstraction level:
+- "moderate_to_strong"
+
+This means:
+- at least one major hint should be removed or generalized,
+- at least one explicit decomposition cue should be removed or merged,
+- and the final question should rely less on enumerated subprompts.
+
+## Final self-check
+
+Before finalizing, verify all of the following:
+
+- The refined question still states the same visible target.
+- The refined question is still mathematically clear.
+- The refined question is still solvable.
+- The refined question no longer exposes too much of the intended proof skeleton.
+- A strong answer cannot succeed mainly by mapping prompt bullets to proof steps.
+- The question is harder than the original in a meaningful way, not just shorter.
+
+If any check fails, revise again.
+
+## Original question to refine
+<original_question>
+{{QUESTION_JSON}}
+</original_question>
+
+## Output format
+
+Return a JSON object:
+{
+  "selected_target_node_id": "<id>",
+  "original_question": "<original question text>",
+  "refined_question": "<revised, harder, less leading question>",
+  "refinement_summary": "<brief explanation of what proof-skeleton hints were removed or abstracted and why>",
+  "abstraction_level": "moderate_to_strong"
+}

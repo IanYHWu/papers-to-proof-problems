@@ -1,0 +1,9 @@
+This project was ported from CohenQU/AI-Math-TCS, including the pipeline
+improvements developed on its codex/paper-review branch. That project integrated
+paper decomposition and synthetic proof generation work from science_papers.
+The port retains source-grounded mathematical extraction and question prompts,
+while replacing the repository-specific batch and publication wrappers.
+See docs/port-provenance.json for the source revision and file fingerprints.
+
+The software license does not grant rights to research papers, conference
+proceedings, or other third-party material processed by the pipeline.

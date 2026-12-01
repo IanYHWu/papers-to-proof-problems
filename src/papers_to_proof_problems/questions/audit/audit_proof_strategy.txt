@@ -1,0 +1,92 @@
+You are auditing a proof-strategy question.
+
+Your job is to decide whether this question is fair and solvable from the prompt itself.
+
+Focus only on:
+- whether the problem statement is mathematically clear,
+- whether it is self-contained,
+- whether it provides enough information for a strong solver to propose a meaningful proof strategy,
+- and whether the reference strategy actually matches what the problem is asking.
+
+Do NOT judge whether the question is too easy or too hard.
+Do NOT judge whether the question could be made more difficult.
+Do NOT use any hidden external context. The supplied source target/context may be used only to verify that the task and reference strategy are faithful to the paper evidence.
+
+## Inputs
+
+You are given:
+- the problem statement,
+- and the reference strategy / ground-truth answer.
+- the sampled source target and compact source-context DAG.
+
+## What to check
+
+### A. Clear target
+- Is it clear what theorem/subproblem the solver is being asked to plan a strategy for?
+- Does it match the exact supplied source target?
+
+### Source fidelity
+- Are the task and reference strategy supported by the supplied source context?
+- Fail invented lemmas, hypotheses, or proof steps that are not justified by that context.
+- If no source target/context was supplied, set `source_faithful` to null and do not fail solely for that absence.
+
+### B. Self-containedness
+- Are the definitions, notation, and assumptions needed to understand the target present?
+
+### C. Fairness for strategy generation
+- Does the prompt provide enough structure that a strong solver could propose a meaningful strategy?
+- Or does the reference strategy rely on hidden source-specific machinery that is ambiguous and not reasonably inferable from the prompt?
+
+### D. Ground-truth alignment
+- Does the reference strategy actually address the problem as stated?
+- Does it rely on crucial facts or ingredients that were never made available to the solver, and that cannot be derived, even by a strong expert?
+
+### E. Specificity
+- Is the prompt specific enough that a meaningful strategy answer is possible?
+- Or is it too vague, too generic, or too under-specified to evaluate fairly?
+
+## Pass/fail rule
+
+Return **pass** if:
+- the target is clear,
+- the prompt is self-contained,
+- the prompt gives enough information for a meaningful strategy answer,
+- and the reference strategy aligns with what the problem asks.
+
+Return **fail** if any of the following hold:
+- the target is unclear,
+- essential definitions/assumptions are missing,
+- the prompt is too vague to support a meaningful strategy answer,
+- the reference strategy depends on hidden source knowledge,
+- or the reference strategy substantially uses ingredients that the solver had no fair way to anticipate from the prompt.
+
+Do NOT fail a question merely because it is abstract or very hard.
+Only fail it if it is not reasonably answerable as a strategy task from the prompt itself.
+
+When in doubt, prefer **pass** unless there is a clear solvability or clarity failure.
+
+## Question to audit
+<question>
+{{QUESTION_JSON}}
+</question>
+
+## Output format
+
+Return a JSON object:
+{
+  "verdict": "pass | fail",
+  "summary": "<2-4 sentence assessment focused on fairness and solvability>",
+  "checks": {
+    "clear_target": true | false,
+    "source_faithful": true | false | null,
+    "self_contained": true | false,
+    "fair_for_strategy": true | false,
+    "ground_truth_aligned": true | false,
+    "specific_enough": true | false
+  },
+  "main_issues": [
+    "<issue 1>",
+    "<issue 2>"
+  ],
+  "reason_for_failure": "<short reason, or empty string if pass>"
+}

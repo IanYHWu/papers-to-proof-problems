@@ -1,0 +1,137 @@
+You are refining a generated hard proof-writing question from a decomposition DAG.
+
+Your goal is to make the question substantially less scaffolded, less leading, and more diagnostic of genuine proof ability, while preserving:
+- the same selected target node,
+- the same formal theorem/lemma/proposition/claim being proved,
+- mathematical correctness,
+- self-containedness,
+- and solvability without access to the original source.
+
+The current question may still be too easy because it reveals too much of the intended proof through:
+- explicit naming of the key invariant / case split / auxiliary construction,
+- black-box facts that already encode the hidden proof route,
+- a setup that exposes most of the proof skeleton,
+- or wording that strongly suggests the main hidden move.
+
+Your task is to rewrite the question so that it becomes a stronger proof-writing problem.
+
+## Step 1: identify the exposed proof skeleton
+
+Before rewriting, identify privately:
+1. the key hidden proof ingredients of the intended solution,
+2. which parts of the current question already reveal them,
+3. which given facts are genuinely necessary for fairness,
+4. which given facts are nonessential or effectively hidden proof ingredients,
+5. and which hints can be removed, merged, abstracted, or replaced.
+
+Do not output this analysis directly. Use it to guide the rewrite.
+
+## Step 2: rewrite the question
+
+Rewrite the question so that it is more proof-searchy and less guided.
+
+## Hardening requirements
+
+1. Preserve the same formal target result.
+2. Preserve all definitions, notation, and assumptions necessary to understand the target.
+3. Preserve any genuinely necessary background facts, but remove or abstract away any fact that mainly serves as a hidden proof ingredient.
+4. Remove hints that reveal the intended proof strategy too explicitly. The refined problem should feel open-ended enough that only a solver with good mathematical intuitions can make progress.
+5. Do NOT convert the problem into a proof-strategy or planning question.
+6. Do NOT make the question vague, under-specified, or dependent on the original source.
+7. The revised question must remain fully self-contained and mathematically precise.
+8. The revised question must remain hard.
+9. The refined question should require the solver to supply at least one substantial hidden ingredient, invariant, decomposition, or construction on their own.
+
+## What to reduce aggressively when possible
+
+Prefer to remove, weaken, or abstract away:
+- sentences like "your proof should recover the key invariant that ..."
+- explicit checklists of the main proof steps,
+- statements that effectively identify the main hidden lemma,
+- black-box facts that nearly determine the proof,
+- long reminders about exactly which case split or auxiliary object to use,
+- and any concluding sentence that tells the solver what the central move is.
+
+If a given fact is mathematically true but is also essentially one of the main hidden proof ingredients, prefer to omit it unless omitting it would make the problem unfair.
+
+## What to preserve
+
+Keep:
+- the exact statement to be proved,
+- enough setup that a strong solver can genuinely attempt the problem,
+- any standard or unavoidable background facts,
+- and any problem-specific definitions required for correctness.
+
+If removing a fact would make the problem impossible except by recalling the original source, keep it.
+
+## Preferred style of the revised question
+
+The revised question should:
+- read like a clean, self-contained research-style theorem/lemma problem,
+- state the setup and target clearly,
+- include only necessary background,
+- and then simply ask the solver to prove the result.
+
+It should not read like:
+- a guided worksheet,
+- a proof-completion template,
+- or a compressed outline of the intended proof.
+
+## Desired difficulty target
+
+Aim for a question where:
+- a strong solver cannot mainly succeed by following prompt scaffolding,
+- the solver must identify at least one key hidden step independently,
+- and the problem feels closer to a real theorem-proving task than to filling in a known template.
+
+## Additional guidance
+
+When deciding whether to remove a hint, ask:
+- Would a strong solver plausibly identify this step from the statement and setup alone?
+- If yes, remove or abstract it.
+- If no, and it is essential for fairness, keep it.
+
+When deciding whether to keep a black-box fact, ask:
+- Is this genuinely needed to make the problem understandable?
+- Or is it mainly one of the hidden ingredients that should be discovered in the proof?
+- If it is mainly a hidden ingredient and not essential for comprehension, omit it.
+
+When deciding whether the setup itself is too revealing, ask:
+- Does the combination of definitions and given facts already force the intended proof route?
+- If so, simplify the givens further.
+
+## Final self-check
+
+Before finalizing, verify all of the following:
+
+- The revised question still states the same mathematical target.
+- The revised question is still self-contained.
+- The revised question is still solvable by a strong solver without outside access.
+- A strong solver cannot succeed mainly by following a built-in checklist from the prompt.
+- The prompt no longer explicitly tells the solver the key invariant, main case split, auxiliary construction, or hidden lemma unless absolutely necessary.
+- At least one substantial hidden proof ingredient remains for the solver to discover.
+- The question is harder in a meaningful way, not merely shorter.
+
+If any of these checks fail, revise again.
+
+## Original question to refine
+<original_question>
+{{QUESTION_JSON}}
+</original_question>
+
+## Output format
+
+Return a JSON object:
+{
+  "node_id": "<id>",
+  "original_question": "<original question text>",
+  "refined_question": "<revised, less scaffolded, harder question>",
+  "refinement_summary": "<brief explanation of which proof-skeleton hints or givens were removed/abstracted and why>",
+  "scaffolding_reduction": {
+    "removed_explicit_invariants": true | false,
+    "removed_explicit_case_splits": true | false,
+    "compressed_black_box_facts": true | false,
+    "removed_step_by_step_guidance": true | false,
+    "removed_hidden_proof_ingredients_from_givens": true | false
+  }
+}

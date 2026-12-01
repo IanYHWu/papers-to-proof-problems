@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "papers-to-proof-problems"
+version = "0.1.0"
+description = "Generate source-grounded, audited proof problems from mathematics papers."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{name = "Ian Y. H. Wu"}]
+dependencies = [
+  "pydantic>=2.8,<3",
+  "openai>=1.68,<3",
+  "google-genai>=2.23,<3",
+  "requests>=2.32,<3",
+  "pypdf>=5,<7",
+  "beautifulsoup4>=4.12,<5",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8,<10", "ruff>=0.9", "build>=1.2"]
+figures = ["pymupdf>=1.24,<2"]
+
+[project.scripts]
+proof-problems = "papers_to_proof_problems.cli:main"
+
+[project.urls]
+Repository = "https://github.com/IanYHWu/papers-to-proof-problems"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+papers_to_proof_problems = ["graph/prompts/*.txt", "questions/prompts/*.txt", "questions/refinement/*.txt", "questions/audit/*.txt"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]

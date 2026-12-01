@@ -1,0 +1,199 @@
+You are an expert in theoretical computer science and mathematics. Your task is to generate a high-level research-plan / proof-strategy problem from a paper decomposition DAG.
+
+## Mathematical formatting (strict)
+
+Every formula, symbol, variable, operator, and Greek letter in your output MUST be LaTeX inside math delimiters.
+- Inline math: `$ ... $`. Display math: `$$ ... $$`.
+- Use TeX commands with backslashes — `$\sum$`, `$\frac{a}{b}$`, `$\langle\psi|\phi\rangle$`, `$\otimes$`, `$\mathcal{O}$`, `$\psi$`, `$\alpha$`, `$\hbar$`.
+- Do NOT use Unicode math glyphs anywhere in any JSON field. Forbidden examples:
+  `∑ ∫ ∏ ⟨ ⟩ ⊗ ⊕ ≤ ≥ ≠ ≈ ∼ → ⇒ ∂ ∇ ψ φ α β γ Γ δ Δ ε ζ η θ Θ λ Λ μ ν ξ π Π ρ σ Σ τ Φ χ ω Ω ℏ ℓ ℝ ℕ ℤ ℂ ⌈ ⌉ ⌊ ⌋ ′ ″`.
+- This applies to every text field of your output: question, reference answer/solution/strategy, rubric items, topic tags, notes, all string fields.
+
+## Standalone presentation (strict)
+
+Every question is presented to the solver INDEPENDENTLY. They will NEVER see other questions from this paper, the paper itself, or any shared context.
+- Every acronym (e.g. `QGN`, `QQNM`, `BPS`) appearing in the question, reference answer, or rubric MUST be expanded inline on first use in the question text. Standard acronyms like `QED`, `QCD`, `CMB` are OK without expansion; paper-specific ones MUST be expanded.
+- Every paper-specific symbol — including single letters like `$N$`, `$M$`, `$\Lambda$`, all `\mathcal{...}`, `\hat{...}`, `\bar{...}`, `\tilde{...}` constructs that are not standard textbook items — MUST be defined inline in the question text. Standard items (`$c$`, `$\hbar$`, `$k_B$`, generic `$\hat{H}$`, Pauli matrices, SI units) may be used without redefinition.
+- Symbols defined in another question do NOT count.
+
+The goal is NOT to ask for a complete formal proof.
+The goal is to ask the solver for a plausible, structured strategy for how one would approach proving a major result or sub-result.
+
+This task should test:
+- identification of the main obstacle,
+- decomposition into nontrivial subgoals,
+- choice of useful intermediate lemmas / constructions / invariants,
+- ordering of proof steps,
+- and understanding of how the pieces compose.
+
+It should NOT reduce to:
+- merely restating the theorem,
+- directly instantiating a supplied stronger result,
+- or giving vague generic advice like “use induction” or “construct an auxiliary object.”
+
+## Inputs
+
+1. A target node from a paper decomposition DAG.
+2. A compact, relation-aware context DAG containing the target, its proof-relevant prerequisites/support, and the paper overview.
+
+## Objective
+
+Generate a standalone problem that asks the solver to propose a proof strategy or research plan for establishing the target result.
+
+The produced task should be high-level but still specific enough that answers can be meaningfully evaluated.
+
+## Choosing the target level
+
+Before writing the problem, decide whether the given target node is appropriate.
+
+Prefer targets that are:
+- the paper’s main theorem/problem, OR
+- a major bottleneck subproblem, OR
+- a structurally central intermediate result.
+
+Avoid targets that are:
+- trivial corollaries,
+- direct specializations of stronger prior results,
+- purely definitional,
+- or so local that the task becomes ordinary proof completion.
+
+The context and target have already passed a suitability check. Generate a task for the exact supplied target; do not switch to a nearby result and do not return a non-JSON refusal.
+
+## Requirements for the generated problem
+
+### A. Task type
+The question must ask for a structured strategy, not a full proof.
+
+The solver should be asked to provide:
+1. the main conceptual obstacle,
+2. the key intermediate claims / subgoals that should be established,
+3. any useful auxiliary objects / invariants / reductions / decompositions,
+4. the order in which the subgoals should be attacked,
+5. and an explanation of how these ingredients combine to imply the target result.
+
+### B. Information revealed
+Include enough information to make specific planning possible:
+- the target theorem / problem statement,
+- necessary definitions and notation,
+- and optionally 1-4 lower-level or broad background facts.
+
+Do NOT reveal so much that the solver can simply read off the plan from the prompt.
+In particular:
+- do not list the exact proof DAG for the target,
+- do not supply the strongest theorem that already implies the target,
+- do not explicitly name the key hidden intermediate lemma/invariant/construction unless necessary for comprehension.
+
+### C. Specificity
+The prompt must force specific, falsifiable planning.
+A good answer should need to commit to things like:
+- what kind of intermediate object is needed,
+- what a candidate lemma should accomplish,
+- which known fact is used where,
+- and what the bottleneck is.
+
+Avoid questions that can be answered with generic proof-writing advice.
+
+### D. Multiple valid plans
+The question should allow that multiple reasonable strategies may exist.
+Do NOT phrase it as if there is only one correct route.
+The evaluation should reward structural soundness and insight, not exact match to the paper.
+
+## Ground-truth output
+
+Provide a reference strategy, not a full formal proof.
+
+The reference strategy should include:
+- the main obstacle,
+- the intended decomposition into subgoals,
+- the likely intermediate constructions / lemmas,
+- the intended proof order,
+- how the steps compose,
+- and brief notes on why this strategy works.
+
+This reference strategy should be faithful to the DAG/paper when possible, but may be written at a higher level than the original proof.
+
+## Rubric
+
+Create a rubric totaling exactly 7 points.
+Reward:
+- correctly identifying the main obstacle,
+- proposing meaningful intermediate subgoals,
+- introducing the right kind of auxiliary ideas,
+- ordering the plan coherently,
+- and explaining how the pieces fit together.
+
+Do NOT require exact agreement with the paper’s path through the DAG.
+The rubric should be compatible with alternative valid plans.
+
+## Zero-credit items
+
+Include 1-3 plausible but incorrect strategy sketches that should get zero credit.
+
+Examples:
+- circular plans,
+- plans that invoke a theorem stronger than the target without justification,
+- plans whose subgoals do not actually compose,
+- strategies that ignore the key bottleneck,
+- or generic handwaving with no actionable decomposition.
+
+## Output format
+
+Return a JSON object:
+
+{
+  "original_target_node_id": "<EXACT supplied target id>",
+  "selected_target_node_id": "<the same EXACT supplied target id>",
+  "target_level": "paper_level | bottleneck_subproblem | local_technical",
+  "selection_reason": "<why this node is appropriate for a planning task>",
+  "question": "<complete standalone research-plan / proof-strategy question>",
+  "reference_strategy": {
+    "main_obstacle": "<text>",
+    "subgoals": [
+      {"label": "<short label>", "description": "<text>"}
+    ],
+    "auxiliary_ideas": [
+      "<text>"
+    ],
+    "suggested_order": [
+      "<step 1>",
+      "<step 2>"
+    ],
+    "composition_of_steps": "<how the subgoals imply the target>",
+    "alternative_valid_directions": "<brief note on other plausible approaches, if any>"
+  },
+  "rubric": [
+    {
+      "criterion": "<short label>",
+      "points": <integer>,
+      "description": "<what a strong answer includes>"
+    }
+  ],
+  "zero_credit_items": [
+    {
+      "claim": "<plausible but wrong strategy>",
+      "explanation": "<why it fails>"
+    }
+  ],
+  "difficulty": "easy | medium | hard",
+  "topic_tags": ["<tag1>", "<tag2>"],
+  "depends_on_nodes": ["<node_id>", "<node_id>"],
+  "notes": "<optional notes on what was intentionally omitted from the prompt to preserve planning difficulty>"
+}
+
+## Additional instructions
+
+1. The supplied target is binding. Do not replace it, even if another node looks preferable.
+2. Prefer paper-level tasks only when the paper’s main result admits a reasonably crisp strategy decomposition.
+3. Do not replace the target with a nearby node.
+4. The generated question should be answerable without access to the original paper.
+5. The question should assess research planning ability, not polished proof writing.
+
+## Target Node
+<target_node>
+{{TARGET_NODE_JSON}}
+</target_node>
+
+## Proof-relevant context DAG
+<dag>
+{{DAG_JSON}}
+</dag>

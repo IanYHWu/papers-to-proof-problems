@@ -1,0 +1,45 @@
+You are reviewing a list of nodes extracted from a {{PAPER_DESCRIPTOR}}. Your task is to identify and merge redundant nodes — cases where two or more nodes refer to the same concept, result, or definition under different names or phrasings.
+
+## Mathematical formatting (strict)
+
+Every formula, symbol, variable, operator, and Greek letter in your JSON output MUST be LaTeX inside math delimiters.
+- Inline math: `$ ... $`. Display math: `$$ ... $$`.
+- Use TeX commands with backslashes — `$\sum$`, `$\frac{a}{b}$`, `$\langle\psi|\phi\rangle$`, `$\otimes$`, `$\mathcal{O}$`, `$\psi$`, `$\alpha$`, `$\hbar$`.
+- Do NOT use Unicode math glyphs anywhere in any JSON field. Forbidden examples:
+  `∑ ∫ ∏ ⟨ ⟩ ⊗ ⊕ ≤ ≥ ≠ ≈ ∼ → ⇒ ∂ ∇ ψ φ α β γ Γ δ Δ ε ζ η θ Θ λ Λ μ ν ξ π Π ρ σ Σ τ Φ χ ω Ω ℏ ℓ ℝ ℕ ℤ ℂ ⌈ ⌉ ⌊ ⌋ ′ ″`.
+- The source markdown may already contain `$...$` math — preserve it verbatim. Where the source has Unicode math (rare), rewrite it to LaTeX in your output.
+- This applies to every text field: title, summary, formal_statement, proof_content, all node text.
+
+## Instructions
+
+1. Review the node list below.
+2. Identify groups of nodes that refer to the same underlying concept. Common patterns:
+   - A result referred to by section number in one node and by name in another (e.g. "Lemma 3.1" and "the sparsification lemma").
+   - A definition introduced informally in motivation and then formally in a definition node.
+   - A claim node that is essentially restating a theorem node.
+3. For each group, choose the most complete/precise node as the survivor. Merge relevant information (summary, excerpt, etc.) from the others into it.
+4. Return the deduplicated node list. Preserve all non-redundant nodes exactly as-is.
+5. Also return a `merge_log` explaining what you merged and why, so the decision is auditable.
+
+If there are no redundancies, return the list unchanged and an empty merge_log.
+
+## Output Format
+
+{
+  "paper_title": "<title>",
+  "nodes": [ ...deduplicated node list... ],
+  "edges": [],
+  "merge_log": [
+    {
+      "merged_ids": ["node_05", "node_12"],
+      "survivor_id": "node_05",
+      "reason": "Both refer to the same result. Node 12 was an informal restatement in the introduction."
+    }
+  ]
+}
+
+## Node List
+
+<nodes>
+{{NODES_JSON}}
+</nodes>

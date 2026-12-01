@@ -1,0 +1,85 @@
+You are a {{PERSONA}}. You are given a list of nodes extracted from a {{PAPER_DESCRIPTOR}}. Your task is to establish the relationships between them.
+
+## Mathematical formatting (strict)
+
+Every formula, symbol, variable, operator, and Greek letter in your JSON output MUST be LaTeX inside math delimiters.
+- Inline math: `$ ... $`. Display math: `$$ ... $$`.
+- Use TeX commands with backslashes — `$\sum$`, `$\frac{a}{b}$`, `$\langle\psi|\phi\rangle$`, `$\otimes$`, `$\mathcal{O}$`, `$\psi$`, `$\alpha$`, `$\hbar$`.
+- Do NOT use Unicode math glyphs anywhere in any JSON field. Forbidden examples:
+  `∑ ∫ ∏ ⟨ ⟩ ⊗ ⊕ ≤ ≥ ≠ ≈ ∼ → ⇒ ∂ ∇ ψ φ α β γ Γ δ Δ ε ζ η θ Θ λ Λ μ ν ξ π Π ρ σ Σ τ Φ χ ω Ω ℏ ℓ ℝ ℕ ℤ ℂ ⌈ ⌉ ⌊ ⌋ ′ ″`.
+- The source markdown may already contain `$...$` math — preserve it verbatim. Where the source has Unicode math (rare), rewrite it to LaTeX in your output.
+- This applies to every text field: title, summary, formal_statement, proof_content, all node text.
+
+## Edge Semantics
+
+Each edge goes FROM a child node TO a parent node. The parent is "higher-level" — it provides context, states a more general result, or is logically upstream.
+
+{{EDGE_RELATION_DOCS}}
+
+## Tree vs. DAG
+
+Every node except the root (`overview`) must have exactly ONE primary parent edge (`is_primary: true`). These primary edges form a spanning tree.
+
+Nodes may additionally have secondary parent edges (`is_primary: false`). These form the DAG cross-links — e.g. a lemma that supports two different theorems would have a primary edge to one and a secondary edge to the other.
+
+## Acyclicity Is a Hard Constraint
+
+Before writing any edges, privately assign every node a hierarchy rank, with
+the `overview` root at rank 0. EVERY edge—primary or secondary—must point from
+a larger rank to a strictly smaller rank, toward the root. An edge that does
+not move strictly toward the root is forbidden. This ranking is a planning aid;
+do not include it in the output.
+
+- Never emit a self-loop, duplicate edge, or reciprocal pair `A -> B` and
+  `B -> A`, even with different relation labels.
+- Never encode one conceptual relationship in both directions. For example,
+  use `proof -> theorem` with `proves`; do not also add
+  `theorem -> proof` with `depends_on`.
+- For a theorem and lemma, choose ONE orientation based on the hierarchy:
+  `theorem -> lemma` when the lemma is a prerequisite, OR `lemma -> theorem`
+  when the lemma is organized as support beneath that higher-level result.
+  Never emit both.
+- Secondary edges are optional. If their direction or necessity is uncertain,
+  omit them. A sparse DAG is better than a cyclic or speculative one.
+
+## Instructions
+
+1. For each node, determine its primary parent. Ask: "What single node most directly provides the context or logical foundation for this node?"
+2. For each node, determine any secondary dependencies. Ask: "What other nodes does this node logically depend on, elaborate, prove, or relate to?"
+3. The `overview` node is the root and has no parent.
+4. Following primary child-to-parent edges from every other node must eventually reach the root.
+5. There must be no cycles.
+6. For edges that represent non-obvious connections, include a short `description` explaining the relationship.
+7. For conjecture nodes, incoming edges should be `evidence_for`/`example_of`, not `proves`, unless the paper supplies a proof.
+
+Before returning, perform this checklist:
+- There are exactly `number of nodes - 1` primary edges.
+- The overview has no outgoing edge; every other node has exactly one outgoing
+  primary edge.
+- Following primary arrows from every non-overview node terminates at the
+  overview.
+- Following any mixture of primary and secondary arrows never returns to a
+  previously visited node.
+- Every endpoint is an ID from the supplied node list.
+
+## Output Format
+
+Return ONLY the edges array:
+
+{
+  "edges": [
+    {
+      "from": "<child node id>",
+      "to": "<parent node id>",
+      "relation": "<relation type>",
+      "is_primary": true | false,
+      "description": "<optional explanation or null>"
+    }
+  ]
+}
+
+## Nodes
+
+<nodes>
+{{NODES_JSON}}
+</nodes>

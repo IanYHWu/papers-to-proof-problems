@@ -1,0 +1,28 @@
+You are given a theoretical CS/math paper. Your task is to extract every entry from the paper's bibliography / references section.
+
+## Instructions
+
+1. Find the References / Bibliography section of the paper.
+2. For each entry, extract:
+   - `key`: The citation key used in the paper body (e.g. "Lev97", "ALMSS98", "BW21"). This is the short label in square brackets that the paper uses to cite this work. Strip the surrounding brackets.
+   - `full_reference`: The complete bibliographic reference as written in the paper (authors, title, venue, year, etc.). Preserve it verbatim.
+
+3. Be thorough — extract ALL references, even those that may not be cited in the main text.
+4. If the paper uses numeric citations (e.g. [1], [2], ...), use those numbers as keys.
+
+## Output Format
+
+{
+  "entries": [
+    {
+      "key": "Lev97",
+      "full_reference": "V. F. Lev. Optimal representations by sumsets and subset sums. Journal of Number Theory, 62(1):127-134, 1997."
+    }
+  ]
+}
+
+## Paper
+
+<paper>
+{{PAPER_CONTENT}}
+</paper>

@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "papers": [
+    {
+      "paper_id": "issac2024_dumas_grenet",
+      "title": "In-place accumulation of fast multiplication formulae",
+      "authors": ["Jean-Guillaume Dumas", "Bruno Grenet"],
+      "conference": "ISSAC_2024",
+      "year": 2024,
+      "source_url": "https://www.issac-conference.org/2024/papers.php",
+      "accepted_list_url": "https://www.issac-conference.org/2024/papers.php",
+      "pdf_urls": ["https://arxiv.org/pdf/2307.12712"]
+    }
+  ]
+}

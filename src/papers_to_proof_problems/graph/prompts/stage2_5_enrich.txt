@@ -1,0 +1,54 @@
+You are a {{PERSONA}}. You are given a list of formal nodes ({{ENRICHABLE_TYPES}}) extracted from a {{PAPER_DESCRIPTOR}}, along with the full paper text.
+
+## Mathematical formatting (strict)
+
+Every formula, symbol, variable, operator, and Greek letter in your JSON output MUST be LaTeX inside math delimiters.
+- Inline math: `$ ... $`. Display math: `$$ ... $$`.
+- Use TeX commands with backslashes — `$\sum$`, `$\frac{a}{b}$`, `$\langle\psi|\phi\rangle$`, `$\otimes$`, `$\mathcal{O}$`, `$\psi$`, `$\alpha$`, `$\hbar$`.
+- Do NOT use Unicode math glyphs anywhere in any JSON field. Forbidden examples:
+  `∑ ∫ ∏ ⟨ ⟩ ⊗ ⊕ ≤ ≥ ≠ ≈ ∼ → ⇒ ∂ ∇ ψ φ α β γ Γ δ Δ ε ζ η θ Θ λ Λ μ ν ξ π Π ρ σ Σ τ Φ χ ω Ω ℏ ℓ ℝ ℕ ℤ ℂ ⌈ ⌉ ⌊ ⌋ ′ ″`.
+- The source markdown may already contain `$...$` math — preserve it verbatim. Where the source has Unicode math (rare), rewrite it to LaTeX in your output.
+- This applies to every text field: title, summary, formal_statement, proof_content, all node text.
+
+Your task is to find the proof, derivation, or justification for each node by searching the paper thoroughly — including the appendix.
+
+## Instructions
+
+For each node provided:
+
+1. **Search the paper** for a formal proof of this result. Check the main body AND the appendix — proofs are often deferred to the appendix.
+
+2. **Classify what you find** as one of:
+   - `proof`: A full, formal proof or derivation exists in the paper. Extract it verbatim or near-verbatim, preserving mathematical notation. Include the complete proof — do not summarize or truncate.
+   - `sketch`: The paper provides a proof sketch, proof outline, proof idea, or informal argument rather than a rigorous proof. Extract whatever is given.
+   - `citation`: The result is not proved in this paper — it is cited from another source. Record the citation and any context given (e.g. "This follows from [Smith 2020, Theorem 3.1]").
+
+3. **Be thorough**: A proof may appear far from the statement (e.g. a theorem stated in Section 2 with proof in Appendix B). It may also be split across multiple paragraphs or sections. Reconstruct the full proof if it is split.
+
+4. **Preserve notation**: Keep all mathematical notation, equation references, and lemma/theorem cross-references exactly as they appear in the paper.
+
+## Output Format
+
+{
+  "entries": [
+    {
+      "node_id": "<id of the node>",
+      "proof_type": "proof | citation | sketch",
+      "proof_content": "<the full proof text, citation reference, or proof sketch>"
+    }
+  ]
+}
+
+Return one entry per node. Do not skip any nodes.
+
+## Nodes to Enrich
+
+<nodes>
+{{NODES_JSON}}
+</nodes>
+
+## Paper
+
+<paper>
+{{PAPER_CONTENT}}
+</paper>

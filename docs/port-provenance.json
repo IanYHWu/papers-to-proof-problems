@@ -1,0 +1,53 @@
+{
+  "source_repository": "https://github.com/CohenQU/AI-Math-TCS",
+  "source_branch": "codex/paper-review",
+  "source_head": "5614444705eec22b95833623b86d0d5d93931007",
+  "includes_uncommitted_changes": true,
+  "source_python_sha256": {
+    "scripts/p4_build_dag.py": "00a1f3f06fe3878622622e070da2237694681f4146e50db5bceb35d592fd0210",
+    "scripts/p2_parse_pdf.py": "ccbef5e70e99a54073a2e5a45f5e4b24941ebcf13fd5d3098d6bc5ddb0b5cd2d",
+    "scripts/lean_support.py": "23835e11a7973c289093897855fa3c6b4f57c1ec42d13c04c931218cb406ecc9",
+    "scripts/p1_fetch_papers.py": "56626fd0dc7ddeee9239de259cc2538e7a5e28c5fff5a24c09d9e8622f4a2aa1",
+    "scripts/screen_mathlib_fit.py": "8ae4916be202b1ed93839dded275336347c678aeaa3378e1c23570db8af5fd34",
+    "scripts/p5_generate_questions.py": "858ee1fed894defe44bf04871b5a3c404c254f0157b3795b6eae527b22c5c405",
+    "scripts/review_mathlib_fit.py": "4a5b023b1c167b64c494f174eb6c61c93f36ff8cd5cf1e7290ae91c5ed3928c2",
+    "scripts/utils/llm_utils.py": "243790b34ad385b85c96892da3635064f40d9d7c99a0ee76571900708049be87",
+    "scripts/utils/llm_client.py": "0f0847c2c4bcb57ecb18addf0b81a483ac03ad6763af29f2b7c9bf58bd87b923",
+    "scripts/graph/schemas.py": "31a179123d48b9c74835fb1ebc39b4e45671e084dae33024e8288ce323ce4a5f",
+    "scripts/graph/stages/validate.py": "b0e79a799e6a235fa102ed5b80542a2db5e6d9a323fb53947c1ef2db0e8ce5fe",
+    "scripts/graph/stages/wire.py": "c9c3cc1d428719f28cde1be0daa8d94ad268f4bd05ca7d9fa5bfc1efdc25a430",
+    "scripts/graph/stages/enrich.py": "07bbdbfa234ee81a083472f524431db37dcfccfbcc8a038ccc214754f37d1d62",
+    "scripts/graph/stages/decycle.py": "34d7756baec1b30a14a7b39671ec9ca977c5ccd483355236438fa62df9c911f1",
+    "scripts/graph/stages/extract.py": "21da1f6f2269b61f9bb7bf50b079faf8c4a9afae5ed039f133c53d843f2724c6",
+    "scripts/graph/stages/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "scripts/graph/stages/dedup.py": "92c545254cd9650ea3340e583edf37cea2f729c182c811162a224ae1d74369e7",
+    "scripts/synthetic/question_context.py": "d8cf76378190cf4be9a3c16cd4555a0eb1a600b252d6a858d2a62f7ca36397b6",
+    "scripts/synthetic/generate.py": "05f482e7d735e82ba0c536fbc6e9cdc646ccc12eca17f108e0c676a17de4846f",
+    "scripts/synthetic/context_recovery.py": "f45c4ebc2ffc8e1fd8625f2cfaa54991689442a7f8e6a05876b25591f9807d43",
+    "scripts/synthetic/refine.py": "3a74e50792f49af1e4cff4cea5867fcc0d2f7403c03af5fd0fa96a1ef5f5f71d",
+    "scripts/synthetic/schemas.py": "6ff52ff61e1fded22b72f2f0a2e6eb3125a02869772f09edff37237b24038b71",
+    "scripts/synthetic/audit.py": "c3fc1cc54fbb74a1c508ae92ecaefb33013148575cba77b372f4191893846c96",
+    "scripts/figure_extract.py": "12ed18686d78352daec4b8987ad783404968297d9f2492d260fc109dcb95d8c2"
+  },
+  "source_prompt_sha256": {
+    "scripts/graph/prompts/bibliography.txt": "fa2e6496ea46d140e1cebd7ba7a284959439d2570fb1ee8b4e7ace28425b8e8c",
+    "scripts/graph/prompts/stage1_5_dedup.txt": "0bb7c5bf25b930b7eccdfd5a7520a1c02dd795e0ebc94d0cbe090d4ff471601d",
+    "scripts/graph/prompts/stage1_extract.txt": "eb7168f561ac7cd44b319a90c9750b2bc9c7a39fae18b5bb0001be9a7e7d86d5",
+    "scripts/graph/prompts/stage2_1_decycle.txt": "e184ca1f6874853e0a5c8009de4a60e7424a27fd2590cf2fdc1d2f52b12aea84",
+    "scripts/graph/prompts/stage2_5_enrich.txt": "7ca6e9489a682da503b9d64697c412d57fbb6816e0789d19070cc573825c5e17",
+    "scripts/graph/prompts/stage2_wire_all.txt": "da6da5e5cc0a50cf13e52e0b5cb633edbf9f62fc49cebc86830e83d73839fc3e",
+    "scripts/graph/prompts/stage2_wire_pernode.txt": "a690baf6e7267fc158f851b42762ea08d91e180c473f6b43f823d7cc6fe3f404",
+    "scripts/graph/prompts/stage3_validate.txt": "0174af2858e1bf911a5db3d52048e7e5daac3b297e8020d36f51454e4115c791",
+    "scripts/synthetic/audit/audit_proof_strategy.txt": "fe6d68d1211264cb6c34facae627bce2857e639b99245cfa0e0a4be870541fa3",
+    "scripts/synthetic/audit/audit_proof_writing.txt": "914c2e700261f4b73880fc9a0b4c0ce16d4266f002c776eb147602ba84becebc",
+    "scripts/synthetic/prompts/context_sufficiency.txt": "ea53c678c65d166e035dfeb01418c95abfe0f407e33eef1c35a9cc036f2827ae",
+    "scripts/synthetic/prompts/proof_strategy.txt": "6b8eebcfd466ff13b3888b20f3702a7929ef9e17b47e965cd98c9300acf1174c",
+    "scripts/synthetic/prompts/proof_writing.txt": "382802f51c676f3a8533329f670bfee67c2496a189babab5da743af9fe89d841",
+    "scripts/synthetic/refinement/refine_proof_strategy.txt": "9b2fb1bf0676a40c3fd6dd1f4acf54c7ea4e4e74b096f1c79514e834f28cdbdf",
+    "scripts/synthetic/refinement/refine_proof_writing.txt": "d974348a9b888d89cfc48a0432c77cb88bb2cd81160f58281cf5fbd12a7e90a2"
+  },
+  "source_retrieval_helper": {
+    "origin": "2025 conference collection source-identity recovery helper",
+    "sha256": "40ff1d5257e8753ca9d5bac4760bfa171d53b8b170535c96c371b44790cc7201"
+  }
+}
