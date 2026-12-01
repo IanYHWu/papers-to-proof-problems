@@ -1,0 +1,23 @@
+Bootstrap: localimage
+From: {{ lean_image }}
+
+%files
+    {{ wrapper }} /opt/lean/bin/lean.wrapper
+
+%post
+    ln -snf /proc/mounts /etc/mtab
+    test ! -e /opt/lean/bin/lean.real
+    mv /opt/lean/bin/lean /opt/lean/bin/lean.real
+    mv /opt/lean/bin/lean.wrapper /opt/lean/bin/lean
+    chmod 0755 /opt/lean/bin/lean
+    mkdir -p /app
+    ln -sf /usr/local/bin/python /usr/local/bin/python3
+
+%environment
+    export PYTHONNOUSERSITE=1
+    export PYTHONDONTWRITEBYTECODE=1
+    export OMP_NUM_THREADS=1
+    export OPENBLAS_NUM_THREADS=1
+
+%runscript
+    exec python3 "$@"

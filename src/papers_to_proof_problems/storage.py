@@ -54,7 +54,7 @@ def implementation_hash() -> str:
         {
             p.relative_to(root).as_posix(): digest(p.read_bytes())
             for p in sorted(root.rglob("*"))
-            if p.suffix in {".py", ".txt"}
+            if p.suffix in {".py", ".txt"} and p.relative_to(root).parts[0] != "lean"
         }
     )
 

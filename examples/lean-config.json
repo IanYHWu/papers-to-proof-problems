@@ -1,0 +1,15 @@
+{
+  "checker_image": "/absolute/path/to/runtime/lean-checker.sif",
+  "checker_manifest": "/absolute/path/to/runtime/environment.json",
+  "solver_image": "/absolute/path/to/runtime/lean-solver.sif",
+  "solver_image_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "pi_directory": "/absolute/path/to/pi-sdk",
+  "node": "node",
+  "runtime": "apptainer",
+  "cpus": 8,
+  "resource_mode": "cgroup",
+  "solver_attempts": 3,
+  "solver_seconds": 900,
+  "rescue_seconds": 1800,
+  "output_tokens": 256000
+}

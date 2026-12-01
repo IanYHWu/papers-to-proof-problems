@@ -35,6 +35,7 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 papers_to_proof_problems = ["graph/prompts/*.txt", "questions/prompts/*.txt", "questions/refinement/*.txt", "questions/audit/*.txt"]
+"papers_to_proof_problems.lean" = ["instructions/*.md", "checker/*.lean", "pi/*.mjs", "pi/*.json", "containers/*.def", "containers/*.sh"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

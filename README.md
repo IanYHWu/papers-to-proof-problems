@@ -6,8 +6,10 @@ provenance, and model audit records.
 
 This repository contains the maintained natural-language pipeline extracted from
 [AI-Math-TCS](https://github.com/CohenQU/AI-Math-TCS). It also includes an optional
-paper-level Lean/mathlib topic filter. The filter assesses likely library coverage;
-it does not formalize problems or verify Lean proofs.
+paper-level Lean/mathlib topic filter and an optional downstream Lean module
+ported from [datapipelines](https://github.com/IanYHWu/datapipelines). The filter
+assesses likely library coverage; the separate module formalizes ProofWriting
+problems, runs Pi proof search, and independently verifies proofs in Lean.
 
 ## Pipeline
 
@@ -204,6 +206,32 @@ The initial assessment, final decision, retrieval evidence, and API request/resp
 records are retained separately. Detailed behavior is in
 [`docs/architecture.md`](docs/architecture.md).
 
+## Optional Lean formalization and proof search
+
+The ordinary NL pipeline remains the default. On a Linux machine with the pinned
+Lean/mathlib SIFs, Apptainer/Singularity, and Node 24+:
+
+```bash
+proof-problems lean setup-pi --output /absolute/path/pi-sdk
+# Fill in the runtime paths and digests from examples/lean-config.json first.
+proof-problems lean check --config /absolute/path/lean-config.json
+proof-problems lean run \
+  --problems runs/nl/problems.public.jsonl \
+  --config /absolute/path/lean-config.json \
+  --output runs/lean --limit 5
+```
+
+Sol formalizes and independently reviews each target before Pi attempts a proof.
+Targets support up to 32 helper definitions. Pi uses Luna/high for bounded proof
+search; an explicit `--references` file enables private Sol/xhigh rescue.
+Only fixed-target kernel replay and the required semantic reviews can produce a
+verified result. ProofStrategy rows are skipped. Public targets, private solutions,
+and audit evidence are exported separately; the upstream NL tasks are preserved.
+
+See [`docs/lean.md`](docs/lean.md) for runtime builds, model budgets, isolation,
+formalization-only mode, outputs, controls and restart behavior. No Lean image,
+Node installation, or paid proof search is needed for the ordinary NL pipeline.
+
 ## Explicit paper manifests
 
 [`examples/issac-2024.json`](examples/issac-2024.json) is a complete example. The
@@ -286,7 +314,10 @@ python -m build
 Tests use offline fixtures and mocked model responses, with outbound connections
 blocked. They cover both task types end to end, source identity, graph repair,
 filtering and lenient review, source-span recovery, checkpoint integrity, exports,
-and resume behavior. They do not measure live model quality or Lean provability.
+and resume behavior. Lean tests also cover the optional controller, privacy,
+fixed-target verification boundaries, and bounded Pi protocol. The separate Pi
+SDK suite and opt-in real-container checks are described in
+[`docs/lean.md`](docs/lean.md). Offline tests do not measure live model yield.
 
 The package layout and extension points are documented in
 [`docs/architecture.md`](docs/architecture.md). The migration scope and experiments

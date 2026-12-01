@@ -17,12 +17,27 @@ publication accounts.
 | `graph/` | Extraction, deduplication, wiring, bounded structural repair, enrichment, validation |
 | `questions/` | Theorem sampling, context sufficiency, generation, refinement, audits, source recovery |
 | `screening/` | Optional broad topic filter, real mathlib retrieval, uncertain-paper review |
+| `lean/` | Optional downstream formalization/review, isolated Pi search, independent Lean kernel replay |
 | `providers/` | Lazy OpenAI/Gemini transports, structured responses, validation and bounded retries |
 | `storage.py` | Atomic writes, exclusive controller lock, bound checkpoints |
 | `pipeline.py` | Concurrent paper orchestration, quotas, exports, status |
 | `cli.py` | Argument handling and process exit codes |
 
 ## Pipeline invariants
+
+The default NL pipeline does not import Lean runtimes or invoke Pi. The explicit
+`lean` command consumes its exports through an allowlisted, problem-only bridge.
+Within that module, `inputs.py` owns the public/private source split;
+`authoring.py` owns stateless strong-model requests and bounded repairs;
+`runtime.py` and the three `checker/*.lean` files own independent expression
+replay; `sandbox.py`, `sandbox_worker.py` and `resources.py` own tool containment;
+`pi.py` owns the pinned SDK's JSONL bridge; and `pipeline.py` owns durable stage
+decisions and exports. No scheduler, dataset publisher or source-specific
+coordinator is required. See [the Lean module](lean.md) for its separate budgets,
+sealed evidence and conservative restart policy.
+The NL implementation identity excludes `lean/`, so changing that optional module
+does not invalidate NL checkpoints. Lean runs bind their own complete assets and
+implementation, including the shared storage helper.
 
 The source PDF's title and all accepted author surnames must match before it is
 frozen. Once frozen, the PDF and metadata hashes are checked on reuse. Local

@@ -6,6 +6,7 @@ import argparse
 import asyncio
 import json
 import logging
+import subprocess
 import sys
 from pathlib import Path
 
@@ -81,6 +82,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     status = commands.add_parser("status", help="Read status without model calls or credentials.")
     status.add_argument("output", type=Path)
+    from papers_to_proof_problems.lean.cli import add_parser as add_lean_parser
+
+    add_lean_parser(commands)
     return parser
 
 
@@ -92,6 +96,10 @@ def main(argv: list[str] | None = None) -> int:
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
     )
     try:
+        if args.command == "lean":
+            from papers_to_proof_problems.lean.cli import main as lean_main
+
+            return lean_main(args)
         if args.command == "discover":
             if args.limit < 1:
                 raise ValueError("--limit must be positive")
@@ -162,7 +170,7 @@ def main(argv: list[str] | None = None) -> int:
         )
         print(json.dumps(status, indent=2))
         return 1 if status["paper_states"].get("failed", 0) else 0
-    except (ValueError, OSError, RuntimeError) as exc:
+    except (ValueError, OSError, RuntimeError, subprocess.SubprocessError) as exc:
         logging.error("%s", exc)
         return 1
 

@@ -1,0 +1,18 @@
+Bootstrap: localimage
+From: {{ base_image }}
+
+# setup_lean.sh verifies immutable upstream pins, restores mathlib's binary
+# cache and compiles these trusted drivers before assembling this image.
+%files
+    {{ asset_root }}/lean-4.19.0-linux /opt/lean
+    {{ asset_root }}/mathlib4 /opt/mathlib
+    {{ asset_root }}/drivers /opt/checker
+
+%environment
+    export PATH=/opt/lean/bin:$PATH
+    export LEAN_PATH=/opt/checker:/opt/mathlib/.lake/build/lib/lean:/opt/mathlib/.lake/packages/batteries/.lake/build/lib/lean:/opt/mathlib/.lake/packages/Qq/.lake/build/lib/lean:/opt/mathlib/.lake/packages/aesop/.lake/build/lib/lean:/opt/mathlib/.lake/packages/proofwidgets/.lake/build/lib/lean:/opt/mathlib/.lake/packages/importGraph/.lake/build/lib/lean:/opt/mathlib/.lake/packages/LeanSearchClient/.lake/build/lib/lean:/opt/mathlib/.lake/packages/plausible/.lake/build/lib/lean:/opt/mathlib/.lake/packages/Cli/.lake/build/lib/lean
+    export PYTHONNOUSERSITE=1
+    export PYTHONDONTWRITEBYTECODE=1
+
+%runscript
+    exec /opt/lean/bin/lean "$@"

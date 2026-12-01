@@ -21,6 +21,9 @@ publishing scripts. Exact source fingerprints are in `port-provenance.json`.
   context sufficiency, refinement, source-aware audits, and deduplication.
 - Targeted source-context recovery, which was used in the recent collections.
 - Optional broad paper-level mathlib filtering with lenient second-pass review.
+- Optional downstream Lean formalization, independent semantic/diagnostic review,
+  Pi search, and trusted kernel replay from `IanYHWu/datapipelines` main at
+  `22240a0`. This is a separate command; the NL default remains unchanged.
 - Per-paper and per-target diagnostics, source provenance, private/public
   exports, bounded concurrency, collection quotas and retained extras.
 
@@ -32,7 +35,7 @@ could be useful later.
 
 | Path or experiment | What it does | Why omitted / decision to revisit |
 |---|---|---|
-| `lean_feasibility.py`, `screen_lean_questions.py`, `run_lean_posthoc.py`, `run_lean_paper.py`, `run_lean_until_ready.py` | Per-question Lean suitability, formalization, semantic review and compiler-checked proof attempts | Separate downstream experiment; this release keeps only paper-level topic filtering. Revisit as a separately scoped integration if you want it. |
+| Earlier AI-Math-TCS Lean pilot scripts: `lean_feasibility.py`, `screen_lean_questions.py`, `run_lean_posthoc.py`, `run_lean_paper.py`, `run_lean_until_ready.py` | Experimental per-question screening and proof attempts | Superseded here by the separately ported, optional `datapipelines` author/review/Pi/kernel workflow. The old pilot wrappers and result formats are not retained. |
 | Topic-scoped question generation discussed during Lean experiments | Recommends specific paper portions or restricts the generator to selected topics | Superseded by broad admission followed by independent ordinary generation; risks steering toward easier local results. No compatibility mode retained. |
 | `synthetic/final_answer*.py` and answer-specific builders/releases | Numerical or algebraic final-answer tasks, independent solving and equivalence grading | Different task contract from the two requested proof tasks. |
 | `synthetic/hidden_moves.py`, `aggregate_hidden_moves.py` | Extracts non-obvious paper-level moves through a separate multi-call workflow | Experimental alternate generation route; not used for the current conference collections. |
@@ -43,6 +46,8 @@ could be useful later.
 | Figure-reasoning tasks and image-question payloads | Generates separate questions about figures | The release keeps figure metadata in DAG extraction, but does not expose this separate question category or send raster images through the proof generator. |
 | Alternative provider/serving adapters | Anthropic, NVIDIA, vLLM, DeepSeek and Together | Current maintained runs use Gemini and OpenAI. Future providers can be added behind the package transport interface. |
 | Hugging Face uploads and dataset assembly utilities | Pushes tasks/DAGs, merges datasets, migrates splits, publishes named releases | Dataset-specific and account-specific operations are separate from the public generation API. The port writes portable JSONL with provenance. |
+| `datapipelines` scientific and CS suites, family catalogs, corpus loaders, shared add-ons, private evaluation services, PBS coordinators and continuation scripts | Other evaluation products and cluster orchestration | Outside the Lean module. Runtime paths, CPUs and budgets are explicit; operators provide their own compute allocation. |
+| `datapipelines` global target-packet cache, historical run-policy migrations, local-rootfs caches and active-runtime pointer | Experimental optimization and old-run compatibility | Not included. Current authoring policy, immutable explicit SIFs and fresh final proof verification are used. Attempt-local successful obligations keep their provenance-backed reuse. |
 
 ## Removed as requested or superseded
 
