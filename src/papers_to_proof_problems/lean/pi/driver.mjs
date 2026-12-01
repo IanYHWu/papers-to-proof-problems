@@ -365,7 +365,10 @@ export async function run(config, { input = process.stdin, output = process.stdo
     if (!model || clampThinkingLevel(model, config.reasoning) !== config.reasoning) throw new Error("Requested reasoning level would be clamped");
     const settings = SettingsManager.inMemory({
       compaction: { enabled: true, reserveTokens: 16384, keepRecentTokens: 20000 },
-      retry: { enabled: true, maxRetries: 2, baseDelayMs: 1000 },
+      // Per-minute provider throttles (e.g. Bedrock's 429 "Too many tokens")
+      // need minute-scale backoff: 5, 10, 20, 40, then 60 s (capped), up to
+      // eight retries (~5 min). Waiting consumes the rollout's own deadline.
+      retry: { enabled: true, maxRetries: 8, baseDelayMs: 5000, maxAgentDelayMs: 60000 },
       cacheWarming: "off", transport: "sse",
     });
     const tools = bridgeTools(bridge, config.private_evaluation === true, authoring);

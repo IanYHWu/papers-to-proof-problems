@@ -1,10 +1,10 @@
 {
   "source_repository": "https://github.com/IanYHWu/datapipelines",
   "source_branch": "main",
-  "source_commit": "22240a073f3394e58d522dad04de0a1c7e2f6f10",
+  "source_commit": "168a4353a63bde53f8ada1b62b77492a1e2d9111",
   "port_date": "2026-11-30",
   "source_sha256": {
-    "core/harness/pi/driver.mjs": "4a8accdaa571517cb6c003b39b57bfeaa03e039537483b2134a268d3002e4eb9",
+    "core/harness/pi/driver.mjs": "382b0454ee5e08d3845809ca9375e1b0e2f1f8f03d99669795e5741a7c651c49",
     "core/harness/pi/package-lock.json": "cbeeb1416292de517889630cdec050f0c4a810a865cc872eaa52299d4998047d",
     "core/harness/pi/package.json": "000a634cfd226d31112ac6cf0f66aba951fd217ac599c78fa96345b497e99b80",
     "core/harness/pi/test_driver.mjs": "02578905440228ccdc6aa854002ac9ec28503134736bb1830cd499e2ad771834",
@@ -45,7 +45,8 @@
     "Scientific/CS pipelines, dataset catalogs/publishing and generic evaluation/add-on services are not ported.",
     "Post-port review fixes preserve rescue warnings independently of proof success, source-bind sealed outcomes, distinguish proof deadlines from infrastructure failures, and retain authoring CPU contexts.",
     "Exporter/verifier launchers load the worker resource guard from a readonly input copy; its digest binds runtime identity and obligation reuse without changing the trusted Lean sources.",
-    "SDK identity rejects untracked symlink targets; Linux execution mocks skip where CPU affinity is unavailable."
+    "SDK identity rejects untracked symlink targets; Linux execution mocks skip where CPU affinity is unavailable.",
+    "Synced the upstream minute-scale Pi retry backoff: up to eight retries, 5-second exponential base capped at 60 seconds, within the existing attempt deadline and token meter."
   ],
   "pi_dependencies": {
     "@earendil-works/pi-ai": "1.4.0",
@@ -60,5 +61,7 @@
     "math_with_lean/tests/test_check_reuse.py": "a148c0279b35db76632cb0c8456aee12b08a1bc72fd06909cfb19fbaf08fb719",
     "math_with_lean/tests/test_lean_declarations.py": "7b5a434d6df80bb8a711403082724333ae7f3e0e0f3879b9b66135a280403424",
     "math_with_lean/tests/test_packet_integers.py": "c7b209c1786c97c2f750ee6389745118d35e0ce0fdd102119de1542e41c88939"
-  }
+  },
+  "initial_source_commit": "22240a073f3394e58d522dad04de0a1c7e2f6f10",
+  "last_synced": "2026-12-01"
 }

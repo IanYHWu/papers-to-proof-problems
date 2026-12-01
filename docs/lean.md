@@ -28,6 +28,9 @@ you can use either feature, both, or neither.
    proof. Each gets **900 seconds**, **256,000 cumulative output tokens**
    (including reasoning and compaction), and at most **32,768 per request**.
    Each attempt starts a fresh public workspace and session.
+   Retryable provider errors use up to eight retries with exponential backoff
+   of 5, 10, 20, 40, then 60 seconds (capped). Waiting consumes the same attempt
+   deadline, and requests remain charged through the existing token meter.
    A submitted-proof timeout consumes that attempt; it does not cancel the
    remaining attempts when the fixed target and checker are healthy.
 6. Independently reconstruct the frozen target and replay the submitted
@@ -127,6 +130,11 @@ Setup runs `npm ci --ignore-scripts` from the bundled lockfile. Direct pins are
 and `typebox` **1.3.27**. The trusted driver, SDK tests and lockfile are copied
 unchanged from the source revision recorded in `lean-port-provenance.json`.
 No `node_modules` tree enters this repository or its wheel.
+The driver includes the upstream minute-scale retry policy from revision
+`168a435`. Existing Pi installations must be refreshed into a new directory
+after this update because their driver digest changes; point `pi_directory`
+at the new installation. The SDK pins and Lean checker/solver images are
+unchanged, so the Lean images do not need rebuilding.
 The installed tree must have no directory symlinks. npm's `.bin` file links are
 allowed only when their target bytes are inside the fully hashed dependency tree.
 
@@ -237,6 +245,13 @@ and seal tampering. Linux execution mocks are skipped when CPU-affinity support
 is absent, so the ordinary macOS development suite remains usable. Portable
 authoring, declaration and codec checks still run. Pi's separate SDK suite uses local fake providers; it requires
 Node and the installed pinned dependencies, but no provider credentials.
+
+The repository also tests the retry count, delay cap, conservative token
+accounting and deadline interruption against that installed SDK:
+
+```bash
+PAPERS_PI_DIRECTORY=/absolute/path/pi-sdk node --test tests/pi_retry_policy.mjs
+```
 
 To run actual kernel controls on a machine with the configured SIFs:
 

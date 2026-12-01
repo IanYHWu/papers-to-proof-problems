@@ -6,7 +6,8 @@ while replacing the repository-specific batch and publication wrappers.
 See docs/port-provenance.json for the source revision and file fingerprints.
 
 The optional Lean module is ported from IanYHWu/datapipelines, commit
-22240a073f3394e58d522dad04de0a1c7e2f6f10. It retains the three trusted Lean
+22240a073f3394e58d522dad04de0a1c7e2f6f10, with the Pi retry policy updated from
+168a4353a63bde53f8ada1b62b77492a1e2f6f10. It retains the three trusted Lean
 checker sources and the pinned Pi driver/SDK tests and lockfile. It adapts the
 authoring, isolated runtime and resource helpers for standalone use, and adds a
 problem-only bridge and controller. See docs/lean-port-provenance.json.
