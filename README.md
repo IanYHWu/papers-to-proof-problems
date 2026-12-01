@@ -1,41 +1,81 @@
 # Papers to Proof Problems
 
 Turn mathematics research papers into self-contained **ProofWriting** and
-**ProofStrategy** problems, with reference answers, grading rubrics, source
-provenance, and model audit records.
+**ProofStrategy** problems, with reference answers, grading rubrics, and source
+provenance. The main pipeline produces natural-language tasks that ask for
+complete proofs (ProofWriting) or structured proof plans (ProofStrategy). We have used it
+to extract problems from **FOCS, STOC, SODA, ISSAC, and FPSAC** papers.
 
-This repository contains the maintained natural-language pipeline extracted from
-[AI-Math-TCS](https://github.com/CohenQU/AI-Math-TCS). It also includes an optional
-paper-level Lean/mathlib topic filter and an optional downstream Lean module
-ported from [datapipelines](https://github.com/IanYHWu/datapipelines). The filter
-assesses likely library coverage; the separate module formalizes ProofWriting
-problems, runs Pi proof search, and independently verifies proofs in Lean.
+The resulting tasks can be challenging for open-weight LLMs. On **TCSBench**, a
+dataset of theoretical computer science problems produced with this pipeline,
+the reported chain-of-thought (CoT) scores are:
+
+| Model | CoT score (%) |
+|---|---:|
+| Qwen3.5-9B | 11.0 |
+| Qwen3.5-12B-A10B | 21.9 |
+| Inkling-Small | 36.6 |
+| DeepSeek-V4-Flash | 50.4 |
+| Inkling-2-Small | 64.0 |
+
+An optional [Lean add-on](#lean-add-on) can screen papers for mathlib coverage,
+formalize the resulting ProofWriting tasks, and attempt kernel-checked proofs.
+The default workflow produces NL problems and rubrics; neither Lean screening
+nor formalization is required.
+
+## Datasets
+
+Datasets generated using this pipeline; release links will be added here:
+
+| Dataset | Link |
+|---|---|
+| TCSBench — FOCS, STOC, and SODA | TBD |
+| ISSAC proof-writing problems | TBD |
+| FPSAC proof-writing problems | TBD |
 
 ## Pipeline
+
+The **default NL pipeline** uses the following models. Retrieval, sampling, and
+structural checks do not use a model. Model names and reasoning levels are
+configurable.
 
 ```text
 Conference catalog or explicit paper manifest
     ↓
-Retrieve PDF and verify title/authors; freeze the source
+Retrieve PDF, verify title/authors, freeze source                 [no model]
     ↓
-PDF → complete Markdown, with bounded continuation
+PDF → complete Markdown, with bounded continuation               [Gemini 3.8 Flash / medium]
     ↓
-Optional paper-level mathlib topic filter
-    ├─ accept → continue
-    ├─ uncertain → full-paper, lenient second-pass review → accept or reject
-    └─ reject → stop this paper
+[Optional Lean-only insertion: paper-level mathlib topic filter]  [GPT-6.1 Sol / high]
+    │ Off by default; see the Lean add-on section below.
     ↓
-Extract nodes → deduplicate → wire dependencies → repair structure
-    → enrich proof evidence → validate → final structural gate
+Extract nodes → deduplicate → wire dependencies → repair
+    → enrich proof evidence → model validation                   [Gemini 3.8 Flash / medium]
+    → final structural gate                                     [no model]
     ↓
-Sample distinct theorem targets
+Sample distinct theorem targets                                 [no model]
     ↓
-Check source context → generate → refine → audit
+Check source context → generate → refine → audit                 [GPT-6.1 Sol / high]
     ↓
-If needed: recover missing context from the same source and retry the same target
+If needed: recover source context and retry the same target       [GPT-6.1 Sol / high]
     ↓
-Problems + reference answers + rubrics + provenance
+NL problems + reference answers + rubrics + provenance
+    │
+    └─ Optional Lean-only continuation, run separately:
+         Formalize                                              [GPT-6.1 Sol / xhigh]
+           → compile + bounded repair                           [Lean; GPT-6.1 Sol / high]
+           → independent semantic review                        [GPT-6.1 Sol / high]
+           → Pi proof search                                    [GPT-6 Luna / high]
+           → independent proof replay                           [Lean kernel; no model]
+         Optional reference-assisted rescue                     [GPT-6.1 Sol / xhigh]
+           → fresh semantic review + proof replay               [GPT-6.1 Sol / high; Lean kernel]
 ```
+
+Here Gemini 3.8 Flash, GPT-6.1 Sol, and GPT-6 Luna refer to the API model IDs
+`gemini-3.8-flash`, `gpt-6.1-sol`, and `gpt-6-luna`, respectively.
+The optional paper screen runs between transcription and DAG construction;
+uncertain papers receive a separate lenient review using the same default model.
+It can be used to collect Lean-suitable NL tasks without running formalization.
 
 The generator samples theorem nodes without steering toward easier results or
 particular sections. It backfills from other distinct theorem targets when a
@@ -49,12 +89,84 @@ the proposed rubric or difficulty label. An audit is evidence of model review,
 not a guarantee of mathematical correctness. Human review remains useful before
 using generated reference answers as ground truth.
 
+## Example: ProofWriting problem and rubric
+
+An NL example from the ISSAC 2024 collection, based on Theorem 2.1 of Alexandre
+Guillemot and Pierre Lairez's
+[*Validated Numerics for Algebraic Path Tracking*](https://arxiv.org/abs/2401.17973).
+Problem ID: `58efb7c731ad4e42404fe8dd`. Mathematical content and grading criteria
+are retained below, with formatting adapted for this page.
+
+### Problem
+
+Let $V$ be a finite-dimensional real normed vector space, let
+$B=\{v\in V:\|v\|\leq 1\}$, and write
+$\|T\|_{\mathrm{op}}=\sup_{v\in B}\|Tv\|$ for the induced norm of a linear map
+$T:V\to V$.
+
+Let $f:V\to V$ be continuously differentiable, and fix $x\in V$, $r>0$,
+$0<\rho<1$, and a linear map $A:V\to V$. Set $C=x+rB$. Assume that
+
+$$
+\bigl\|z-x-A\bigl(f(x)+Df(y)(z-x)\bigr)\bigr\|\leq\rho r
+\qquad\text{for all }y,z\in C.
+$$
+
+Prove that $f$ has exactly one zero $\zeta$ in $C$, that $A$ and every $Df(y)$
+with $y\in C$ are invertible, and that
+
+$$
+\|x-\zeta\|\leq\rho r,
+$$
+
+while, for every $y\in C$,
+
+$$
+\begin{aligned}
+\bigl\|Df(y)^{-1}A^{-1}\bigr\|_{\mathrm{op}}
+&\leq\frac{1}{1-\rho},\\
+\|A\|_{\mathrm{op}}
+&\leq(1+\rho)\|Df(y)^{-1}\|_{\mathrm{op}},\\
+(1-\rho)\|y-\zeta\|
+&\leq\|Af(y)\|\leq(1+\rho)\|y-\zeta\|.
+\end{aligned}
+$$
+
+Give a proof without invoking a pre-existing zero-certification theorem.
+
+### Rubric — 7 points
+
+| Criterion | Points | Requirements |
+|---|---:|---|
+| Recover the auxiliary map | 1 | Introduce $g(y)=y-Af(y)$, or an equivalent construction, and identify $Dg(y)=I-ADf(y)$. Do not assume $A$ is invertible. |
+| Extract the sharp derivative bound | 2 | Use the hypothesis at $v$ and $-v$ to cancel the affine offset and prove the operator norm of $I-ADf(y)$ is at most $\rho$. Integrate along segments to establish $\rho$-Lipschitz continuity on the entire ball. |
+| Establish the invariant ball and fixed point | 2 | Use the combined hypothesis to prove $g(x+rB)\subseteq x+\rho rB$. Apply the contraction theorem on the complete closed ball, obtain the displacement bound, and identify the fixed point as the unique zero once invertibility is established. |
+| Prove invertibility and operator estimates | 1 | Use finite dimensionality to prove $A$ and every $Df(y)$ invertible. Derive both the inverse-product bound with constant $(1-\rho)^{-1}$ and the bound on the operator norm of $A$ with constant $1+\rho$. |
+| Prove the two-sided residual estimate | 1 | Relate $Af(y)$ to $y-\zeta$ and the difference of auxiliary-map values. Derive both inequalities with the exact constants $1-\rho$ and $1+\rho$. |
+
+<details>
+<summary>Zero-credit items: common invalid steps</summary>
+
+These steps do not earn credit for the corresponding argument:
+
+- Dropping the offset $-Af(x)$ inside the norm to assert a derivative bound.
+  A translated norm bound requires cancellation using both $v$ and $-v$, or an
+  equivalent valid argument.
+- Applying the contraction theorem without showing that the map preserves the ball.
+- Claiming the separate bounds on $Af(x)$ and $Dg$ give an image radius of
+  $\rho r$. A direct triangle inequality gives only $2\rho r$; the sharper bound
+  requires the original combined hypothesis.
+- Treating a fixed point of $y-Af(y)$ as a zero of $f$ before proving $A$ injective.
+- Applying Newton–Kantorovich while treating $A$ as $Df(x)^{-1}$, an identity
+  that is not assumed, or simply citing the zero-certification result being proved.
+
+</details>
+
 ## Installation
 
-Requires **Python 3.11+ on Linux or macOS**. Runs use OpenAI and/or Google Gemini APIs. The optional
-mathlib filter also requires Git, a pinned mathlib source checkout, and
-[ripgrep](https://github.com/BurntSushi/ripgrep) (`rg`) on `PATH`. No Lean compiler
-is needed for topic filtering.
+Requires **Python 3.11+ on Linux or macOS**. Runs use OpenAI and/or Google Gemini APIs.
+Additional dependencies for the optional Lean features are described in the
+[Lean add-on](#lean-add-on) section.
 
 ```bash
 git clone https://github.com/IanYHWu/papers-to-proof-problems.git
@@ -77,13 +189,11 @@ The defaults preserve the models used by the conference collection runs:
 |---|---|---|---:|
 | PDF parsing and DAG construction | Gemini / `gemini-3.8-flash` | `medium` | 65,536 |
 | Questions, refinement, audits, context recovery | OpenAI / `gpt-6.1-sol` | `high` | 65,536 |
-| Optional topic screening and review | OpenAI / question model | `high` by default | Separate bounded budgets |
 
 Model names and reasoning levels are configurable and require access through your
 provider account. Use `--extract-model`, `--question-model`, `--extract-effort`,
 and `--question-effort` to change them. Both extraction and question generation
-support `--*-backend openai` or `gemini`. The optional topic filter currently
-requires an OpenAI question model.
+support `--*-backend openai` or `gemini`.
 
 PDF transcription and question generation default to temperature 0.2; DAG
 extraction defaults to 0.0. Captions and figure descriptions from the transcription
@@ -156,82 +266,6 @@ extras remain in `all_audited.private.jsonl`. A depleted or inaccessible paper p
 can leave a shortfall. Status distinguishes source failures, paper rejections,
 and completed papers. Nothing is automatically uploaded to a dataset repository.
 
-## Optional Lean topic filter
-
-The filter runs **after complete Markdown transcription and before DAG generation**.
-Clear topic mismatches stop the paper. An uncertain initial assessment receives
-a separate, lenient review that reads the full paper, initial feedback, and
-additional mathlib evidence. Papers reasonably likely to have a substantial
-supported mathematical core can proceed.
-
-The filter neither selects question targets nor supplies topic restrictions to
-the generator. It does not reject difficulty or novelty, impose a one-definition
-limit, or rescue an otherwise unsupported paper using an isolated elementary
-lemma. The default NL workflow runs with the filter **off**.
-
-Screening preserves the existing pipeline's pinned environment:
-**Lean 4.19.0**, mathlib commit
-`c44e0c8ee63ca166450922a373c7409c5d26b00b`. This is a reproducible library snapshot,
-not a claim about the newest mathlib revision. A Git checkout must be at this
-commit with clean `Mathlib/` sources:
-
-```bash
-git clone https://github.com/leanprover-community/mathlib4.git ../mathlib4-screening
-git -C ../mathlib4-screening checkout --detach c44e0c8ee63ca166450922a373c7409c5d26b00b
-
-proof-problems run \
-  --manifest manifests/fpsac-2024.json \
-  --output runs/fpsac-2024-filtered \
-  --questions-per-paper 20 \
-  --target-per-conference 50 \
-  --lean-topic-filter \
-  --mathlib-root ../mathlib4-screening
-```
-
-For a source archive extracted from that exact revision, a `.screening-revision`
-file containing the commit identifies the trusted snapshot. Retrieved source
-files are hashed and checked on receipt reuse. The screen cites actual declarations
-from those files and refuses invented evidence. Local archives must originate
-from the stated revision; the marker itself does not authenticate an archive.
-
-To inspect the assessment without building a DAG:
-
-```bash
-proof-problems screen \
-  --markdown paper.md --title "Paper title" \
-  --mathlib-root ../mathlib4-screening --output runs/screen/decision.json
-```
-
-The initial assessment, final decision, retrieval evidence, and API request/response
-records are retained separately. Detailed behavior is in
-[`docs/architecture.md`](docs/architecture.md).
-
-## Optional Lean formalization and proof search
-
-The ordinary NL pipeline remains the default. On a Linux machine with the pinned
-Lean/mathlib SIFs, Apptainer/Singularity, and Node 24+:
-
-```bash
-proof-problems lean setup-pi --output /absolute/path/pi-sdk
-# Fill in the runtime paths and digests from examples/lean-config.json first.
-proof-problems lean check --config /absolute/path/lean-config.json
-proof-problems lean run \
-  --problems runs/nl/problems.public.jsonl \
-  --config /absolute/path/lean-config.json \
-  --output runs/lean --limit 5
-```
-
-Sol formalizes and independently reviews each target before Pi attempts a proof.
-Targets support up to 32 helper definitions. Pi uses Luna/high for bounded proof
-search; an explicit `--references` file enables private Sol/xhigh rescue.
-Only fixed-target kernel replay and the required semantic reviews can produce a
-verified result. ProofStrategy rows are skipped. Public targets, private solutions,
-and audit evidence are exported separately; the upstream NL tasks are preserved.
-
-See [`docs/lean.md`](docs/lean.md) for runtime builds, model budgets, isolation,
-formalization-only mode, outputs, controls and restart behavior. No Lean image,
-Node installation, or paid proof search is needed for the ordinary NL pipeline.
-
 ## Explicit paper manifests
 
 [`examples/issac-2024.json`](examples/issac-2024.json) is a complete example. The
@@ -301,6 +335,116 @@ By default two papers run concurrently. Wiring and proof enrichment use bounded
 internal batches. On shared hosts with strict thread/process limits, set
 `OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1` before launching Python.
 
+## Lean add-on
+
+Both features below are optional: paper-level topic filtering can run with the NL
+pipeline, and downstream formalization consumes existing NL ProofWriting tasks.
+They are independently enabled. The NL problems, answers, and rubrics remain
+available regardless of formalization or proof-search outcomes.
+
+### Paper-level topic filter
+
+The filter requires Git, a pinned mathlib source checkout, and
+[ripgrep](https://github.com/BurntSushi/ripgrep) (`rg`) on `PATH`; no Lean compiler
+is needed. Screening and second-pass review use the question model
+(default **`gpt-6.1-sol` / `high`**, with separate bounded budgets) and currently
+require the OpenAI backend.
+
+The filter runs **after complete Markdown transcription and before DAG generation**.
+Clear topic mismatches stop the paper. An uncertain initial assessment receives
+a separate, lenient review that reads the full paper, initial feedback, and
+additional mathlib evidence. Papers reasonably likely to have a substantial
+supported mathematical core can proceed.
+
+The filter neither selects question targets nor supplies topic restrictions to
+the generator. It does not reject difficulty or novelty, impose a one-definition
+limit, or rescue an otherwise unsupported paper using an isolated elementary
+lemma. The default NL workflow runs with the filter **off**.
+
+The add-on uses a pinned environment:
+**Lean 4.19.0**, mathlib commit
+`c44e0c8ee63ca166450922a373c7409c5d26b00b`. This is a reproducible library snapshot,
+not a claim about the newest mathlib revision. A Git checkout must be at this
+commit with clean `Mathlib/` sources:
+
+```bash
+git clone https://github.com/leanprover-community/mathlib4.git ../mathlib4-screening
+git -C ../mathlib4-screening checkout --detach c44e0c8ee63ca166450922a373c7409c5d26b00b
+
+proof-problems run \
+  --manifest manifests/fpsac-2024.json \
+  --output runs/fpsac-2024-filtered \
+  --questions-per-paper 20 \
+  --target-per-conference 50 \
+  --lean-topic-filter \
+  --mathlib-root ../mathlib4-screening
+```
+
+For a source archive extracted from that exact revision, a `.screening-revision`
+file containing the commit identifies the trusted snapshot. Retrieved source
+files are hashed and checked on receipt reuse. The screen cites actual declarations
+from those files and refuses invented evidence. Local archives must originate
+from the stated revision; the marker itself does not authenticate an archive.
+
+To inspect the assessment without building a DAG:
+
+```bash
+proof-problems screen \
+  --markdown paper.md --title "Paper title" \
+  --mathlib-root ../mathlib4-screening --output runs/screen/decision.json
+```
+
+The initial assessment, final decision, retrieval evidence, and API request/response
+records are retained separately. Detailed behavior is in
+[`docs/architecture.md`](docs/architecture.md).
+
+### Formalization and proof search
+
+The ordinary NL pipeline remains the default. On a Linux machine with the pinned
+Lean/mathlib SIFs, Apptainer/Singularity, and Node 24+:
+
+```bash
+proof-problems lean setup-pi --output /absolute/path/pi-sdk
+# Fill in the runtime paths and digests from examples/lean-config.json first.
+proof-problems lean check --config /absolute/path/lean-config.json
+proof-problems lean run \
+  --problems runs/nl/problems.public.jsonl \
+  --config /absolute/path/lean-config.json \
+  --output runs/lean --limit 5
+```
+
+The module formalizes each NL target, checks elaboration, and independently
+reviews its meaning before Pi attempts a proof. Defaults are:
+
+| Stage | Model or verifier |
+|---|---|
+| Formalization | `gpt-6.1-sol` / `xhigh` |
+| Compilation and bounded repairs | Lean; `gpt-6.1-sol` / `high` for repairs |
+| Independent semantic and diagnostic reviews | `gpt-6.1-sol` / `high` |
+| Pi proof search | `gpt-6-luna` / `high` |
+| Independent proof replay | Lean kernel, with the target fixed |
+| Optional reference-assisted rescue | `gpt-6.1-sol` / `xhigh`, followed by fresh `gpt-6.1-sol` / `high` semantic review and kernel replay |
+
+Targets support up to 32 helper definitions and local proof lemmas. Pi has bounded
+proof-search attempts; an explicit `--references` file enables private rescue.
+Only fixed-target kernel replay and the required semantic reviews can produce a
+verified result. ProofStrategy rows are skipped.
+
+The main exports are:
+
+| File | Contents |
+|---|---|
+| `lean.admitted.public.jsonl` | All admitted formalized targets and their dispositions, including those needing review |
+| `lean.problems.public.jsonl` | Verified Lean targets |
+| `lean.solutions.private.jsonl` | NL and Lean proofs, hashes, and reference-assisted rescue attribution |
+
+Private per-problem artifacts retain reviews, compiler checks, proof-search
+transcripts, and status. Public targets and private solutions are kept separate.
+
+See [`docs/lean.md`](docs/lean.md) for runtime builds, model budgets, isolation,
+formalization-only mode, outputs, controls and restart behavior. No Lean image,
+Node installation, or paid proof search is needed for the ordinary NL pipeline.
+
 ## Development
 
 ```bash
@@ -320,14 +464,10 @@ SDK suite and opt-in real-container checks are described in
 [`docs/lean.md`](docs/lean.md). Offline tests do not measure live model yield.
 
 The package layout and extension points are documented in
-[`docs/architecture.md`](docs/architecture.md). The migration scope and experiments
-deliberately left out for review are listed in
-[`docs/port-review.md`](docs/port-review.md).
+[`docs/architecture.md`](docs/architecture.md).
 
-## License and provenance
+## License
 
 MIT; see [LICENSE](LICENSE) and [NOTICE](NOTICE). Paper text and third-party material
-retain their own rights. The code port includes the uncommitted paper-review and
-context-recovery improvements from the source workspace; its source revision and
-fingerprints are recorded in [`docs/port-provenance.json`](docs/port-provenance.json).
-Generated datasets and private run artifacts are not bundled with this code release.
+retain their own rights. Generated datasets and private run artifacts are not
+bundled with this code release.
