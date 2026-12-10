@@ -1,14 +1,16 @@
 # Papers to Proof Problems
 
-Turn mathematics research papers into self-contained **ProofWriting** and
+This is a synthetic data pipeline that turns mathematics research papers into self-contained **ProofWriting** and
 **ProofStrategy** problems, with reference answers, grading rubrics, and source
 provenance. The main pipeline produces natural-language tasks that ask for
 complete proofs (ProofWriting) or structured proof plans (ProofStrategy). It
-supports generating proof-writing datasets at training scale. We used this
+supports generating proof-writing datasets at training scale. 
+
+We used this
 pipeline to generate **TCSBench** and **TCSTraining** for
 [*Training Language Models to Orchestrate Their Own Exploration*](https://arxiv.org/abs/2612.13552),
 the paper introducing [LOrE](https://github.com/IanYHWu/LOrE). We have used it to
-extract problems from **FOCS, STOC, SODA, ISSAC, and FPSAC** papers.
+extract problems from **FOCS, STOC and SODA** papers.
 
 The resulting tasks can be challenging for open-weight LLMs. On
 **[TCSBench-2026](https://huggingface.co/datasets/HerrHruby/TCSBench-2026)**, the
@@ -24,13 +26,15 @@ chain-of-thought (CoT) scores are:
 | Inkling-2-Small | 64.0 |
 
 An optional [Lean add-on](#lean-add-on) can screen papers for mathlib coverage,
-formalize the resulting ProofWriting tasks, and attempt kernel-checked proofs.
-The resulting Lean problems are also difficult for open-weight models: in our
+formalize the resulting ProofWriting tasks, and attempt kernel-checked proofs. 
+We have constructed a small number of such tasks from **ISSAC** and **FPSAC** papers. 
+The resulting Lean problems are difficult for open-weight models: in our
 reported evaluation, **Qwen3.8-27B solved none of the evaluated problems with
-the Pi harness and a 1M-token budget**, while **Sol was able to solve problems
+the Pi harness and a 1M-token budget**, while **Sol was able to solve most problems
 with the same harness**. See [Evaluation](#evaluation) for the judging protocols.
 The default workflow produces NL problems and rubrics; neither Lean screening
-nor formalization is required.
+nor formalization is required. The resulting dataset could therefore be useful for 
+training open-weight LLMs for doing math in Lean.
 
 ## Datasets
 
