@@ -3,35 +3,51 @@
 Turn mathematics research papers into self-contained **ProofWriting** and
 **ProofStrategy** problems, with reference answers, grading rubrics, and source
 provenance. The main pipeline produces natural-language tasks that ask for
-complete proofs (ProofWriting) or structured proof plans (ProofStrategy). We have used it
-to extract problems from **FOCS, STOC, SODA, ISSAC, and FPSAC** papers.
+complete proofs (ProofWriting) or structured proof plans (ProofStrategy). It
+supports generating proof-writing datasets at training scale. We used this
+pipeline to generate **TCSBench** and **TCSTraining** for
+[*Training Language Models to Orchestrate Their Own Exploration*](https://arxiv.org/abs/2612.13552),
+the paper introducing [LOrE](https://github.com/IanYHWu/LOrE). We have used it to
+extract problems from **FOCS, STOC, SODA, ISSAC, and FPSAC** papers.
 
-The resulting tasks can be challenging for open-weight LLMs. On **TCSBench**, a
-dataset of theoretical computer science problems produced with this pipeline,
-the reported chain-of-thought (CoT) scores are:
+The resulting tasks can be challenging for open-weight LLMs. On
+**[TCSBench-2026](https://huggingface.co/datasets/HerrHruby/TCSBench-2026)**, the
+paper's 120-problem theoretical computer science benchmark, the reported
+chain-of-thought (CoT) scores are:
 
 | Model | CoT score (%) |
 |---|---:|
 | Qwen3.5-9B | 11.0 |
-| Qwen3.5-12B-A10B | 21.9 |
+| Qwen3.5-122B-A10B | 21.9 |
 | Inkling-Small | 36.6 |
-| DeepSeek-V4-Flash | 50.4 |
+| DeepSeek-V4-Flash-0731 | 50.4 |
 | Inkling-2-Small | 64.0 |
 
 An optional [Lean add-on](#lean-add-on) can screen papers for mathlib coverage,
 formalize the resulting ProofWriting tasks, and attempt kernel-checked proofs.
+The resulting Lean problems are also difficult for open-weight models: in our
+reported evaluation, **Qwen3.8-27B solved none of the evaluated problems with
+the Pi harness and a 1M-token budget**, while **Sol was able to solve problems
+with the same harness**. See [Evaluation](#evaluation) for the judging protocols.
 The default workflow produces NL problems and rubrics; neither Lean screening
 nor formalization is required.
 
 ## Datasets
 
-Datasets generated using this pipeline; release links will be added here:
+Datasets generated using this pipeline:
 
-| Dataset | Link |
-|---|---|
-| TCSBench — FOCS, STOC, and SODA | TBD |
-| ISSAC proof-writing problems | TBD |
-| FPSAC proof-writing problems | TBD |
+| Dataset | Contents | Link |
+|---|---|---|
+| TCSProofs | 2,904 NL problems, reference answers, and rubrics from FOCS, STOC, and SODA 2023–2026 | [Hugging Face](https://huggingface.co/datasets/HerrHruby/TCSProofs) |
+| TCSBench-2026 | 120 benchmark problems from FOCS and STOC 2026, used as TCSBench in the LOrE paper | [Hugging Face](https://huggingface.co/datasets/HerrHruby/TCSBench-2026) |
+| TCSProofs-Artefacts | Source PDFs, parsed Markdown, and dependency DAGs for all 741 TCSProofs papers | [Hugging Face](https://huggingface.co/datasets/HerrHruby/TCSProofs-Artefacts) |
+| ISSAC proof-writing problems | NL problems from symbolic and algebraic computation papers | TBD |
+| FPSAC proof-writing problems | NL problems from algebraic combinatorics papers | TBD |
+
+TCSProofs' `test` split is exactly TCSBench-2026; its `train` split contains the
+remaining 2,784 problems. The two splits share no problem IDs, but can contain
+different problems from the same paper. See the dataset cards for source-paper
+filtering and evaluation guidance.
 
 ## Pipeline
 
@@ -335,6 +351,44 @@ By default two papers run concurrently. Wiring and proof enrichment use bounded
 internal batches. On shared hosts with strict thread/process limits, set
 `OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1` before launching Python.
 
+## Evaluation
+
+### Natural-language solutions
+
+We grade the solver's **final answer**, excluding its private reasoning, against
+the problem's reference answer and grading rubric. The default NL proof judge is
+**`gpt-6-luna` / `high`**. We include the exact
+[default judging prompt](docs/evaluation/proof_rubric_judge_prompt.txt): it asks
+for a brief explanation and points awarded for each criterion, explicitly checks
+any zero-credit clauses, and ends with `<score>N/M</score>`. Here `M` is the
+rubric's total and `N` is the sum of the awarded points. Report normalized rubric
+credit as `N/M`; it measures partial credit rather than a binary solve rate.
+
+Keep the prompt, judge model, and reasoning level fixed across solver comparisons.
+Retain the raw judgment and per-item explanation, and check that the denominator
+matches the rubric and the awarded points are in range. This downstream grading
+is separate from the source-aware generation audit described above, which checks
+whether a generated task and its reference answer are suitable for admission.
+The prompt is included for reuse; this repository does not include an NL solver
+benchmark runner. See the [evaluation guide](docs/evaluation.md) for prompt inputs,
+rubric formatting, final-answer extraction, and score handling.
+
+### Lean problems
+
+Lean evaluation has two parts. First, independent model reviews check whether
+the formal statement faithfully represents the NL problem, supported by actual
+compiler and diagnostic checks. Second, a fresh Lean kernel process replays the
+submitted proof against the **frozen target**, auditing its transitive axioms.
+Only `propext`, `Classical.choice`, and `Quot.sound` are allowed. A solver's success
+message or compilation of a modified target does not count as a verified proof.
+
+Report kernel-verified solves separately from formalization admission and semantic
+review outcomes. A proof of a mismatched formalization does not resolve the
+original NL task; formulation concerns remain `needs_review`. Reference-assisted
+rescue attempts are labeled separately from ordinary proof search. The reported
+Qwen3.8-27B experiment above used a 1M-token budget; the add-on's default attempt
+budgets are documented separately in the [Lean guide](docs/lean.md).
+
 ## Lean add-on
 
 Both features below are optional: paper-level topic filtering can run with the NL
@@ -471,3 +525,19 @@ The package layout and extension points are documented in
 MIT; see [LICENSE](LICENSE) and [NOTICE](NOTICE). Paper text and third-party material
 retain their own rights. Generated datasets and private run artifacts are not
 bundled with this code release.
+
+## Citation
+
+If you use this pipeline or its TCS datasets, please cite:
+
+```bibtex
+@misc{wu2026traininglanguagemodelsorchestrate,
+      title={Training Language Models to Orchestrate Their Own Exploration},
+      author={Ian Wu and Yuxiao Qu and Amrith Setlur and Shilun Li and Xuandi Ren and Satyaki Chakraborty and Venkatesan Guruswami and Aviral Kumar},
+      year={2026},
+      eprint={2612.13552},
+      archivePrefix={arXiv},
+      primaryClass={cs.LG},
+      url={https://arxiv.org/abs/2612.13552},
+}
+```
