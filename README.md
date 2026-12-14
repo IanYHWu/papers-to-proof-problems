@@ -27,7 +27,9 @@ chain-of-thought (CoT) scores are:
 
 An optional [Lean add-on](#lean-add-on) can screen papers for mathlib coverage,
 formalize the resulting ProofWriting tasks, and attempt kernel-checked proofs. 
-We have constructed a small number of such tasks from **ISSAC** and **FPSAC** papers. 
+We have constructed a small number of such tasks from **ISSAC** and **FPSAC** papers,
+released as **[MathPaperProofs-Lean](https://huggingface.co/datasets/HerrHruby/MathPaperProofs-Lean)**.
+This is an initial release of 41 problems, and we will be adding more soon.
 The resulting Lean problems are difficult for open-weight models: in our
 reported evaluation, **Qwen3.8-27B solved none of the evaluated problems with
 the Pi harness and a 1M-token budget**, while **Sol was able to solve most problems
