@@ -45,8 +45,7 @@ Datasets generated using this pipeline:
 | TCSProofs | 2,904 NL problems, reference answers, and rubrics from FOCS, STOC, and SODA 2023–2026 | [Hugging Face](https://huggingface.co/datasets/HerrHruby/TCSProofs) |
 | TCSBench-2026 | 120 benchmark problems from FOCS and STOC 2026, used as TCSBench in the LOrE paper | [Hugging Face](https://huggingface.co/datasets/HerrHruby/TCSBench-2026) |
 | TCSProofs-Artefacts | Source PDFs, parsed Markdown, and dependency DAGs for all 741 TCSProofs papers | [Hugging Face](https://huggingface.co/datasets/HerrHruby/TCSProofs-Artefacts) |
-| ISSAC proof-writing problems | NL problems from symbolic and algebraic computation papers | TBD |
-| FPSAC proof-writing problems | NL problems from algebraic combinatorics papers | TBD |
+| MathPaperProofs-Lean | 41 Lean 4 problems from ISSAC and FPSAC 2026 papers, each with its NL problem, reference answer, rubric, and a kernel-checked Lean solution | [Hugging Face](https://huggingface.co/datasets/HerrHruby/MathPaperProofs-Lean) |
 
 TCSProofs' `test` split is exactly TCSBench-2026; its `train` split contains the
 remaining 2,784 problems. The two splits share no problem IDs, but can contain
